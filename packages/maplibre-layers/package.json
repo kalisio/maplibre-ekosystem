@@ -3,7 +3,6 @@
   "description": "Layer management for Kalisio map engine based on MapLibre",
   "version": "0.0.0",
   "type": "module",
-  "packageManager": "pnpm@10.1.0",
   "exports": {
     ".": {
       "development": "./src/index.js",
@@ -86,7 +85,7 @@
     "vite": "catalog:"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "publishConfig": {
     "access": "public",
