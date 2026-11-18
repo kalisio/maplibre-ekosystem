@@ -5,9 +5,7 @@
   "packageManager": "pnpm@10.34.5",
   "scripts": {
     "build": "pnpm -r --filter './packages/*' build",
-    "build:maplibre-core": "pnpm --filter @kalisio/maplibre-core build",
-    "build:maplibre-interactions": "pnpm --filter @kalisio/maplibre-interactions build",
-    "build:maplibre-layers": "pnpm --filter @kalisio/maplibre-layers build",
+    "build:maplibre-engine": "pnpm --filter @kalisio/maplibre-engine build",
     "prebump": "changeset",
     "bump": "changeset version",
     "clear": "pnpm -r exec rimraf node_modules dist coverage",
@@ -16,9 +14,7 @@
     "docs:build": "pnpm --filter docs run build",
     "inspect": "knip || true",
     "lint": "pnpm -r lint",
-    "lint:maplibre-core": "pnpm --filter @kalisio/maplibre-core lint",
-    "lint:maplibre-interactions": "pnpm --filter @kalisio/maplibre-interactions lint",
-    "lint:maplibre-layers": "pnpm --filter @kalisio/maplibre-layers lint",
+    "lint:maplibre-engine": "pnpm --filter @kalisio/maplibre-engine lint",
     "prepare": "node scripts/prepare.mjs",
     "prerelease": "pnpm build",
     "release": "changeset publish",
@@ -26,9 +22,7 @@
     "pretest": "mkdir -p coverage",
     "posttest": "pnpm lcov-result-merger --prepend-source-files 'packages/*/coverage/lcov.info' coverage/lcov.info",
     "test": "pnpm -r test",
-    "test:maplibre-core": "pnpm --filter @kalisio/maplibre-core test",
-    "test:maplibre-interactions": "pnpm --filter @kalisio/maplibre-interactions test",
-    "test:maplibre-layers": "pnpm --filter @kalisio/maplibre-layers test"
+    "test:maplibre-engine": "pnpm --filter @kalisio/maplibre-engine test"
   },
   "keywords": [
     "kalisio",

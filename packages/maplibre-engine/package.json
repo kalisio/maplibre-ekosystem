@@ -1,0 +1,175 @@
+{
+  "name": "@kalisio/maplibre-engine",
+  "description": "Kalisio map engine based on MapLibre: layers, styles, legends, interactions",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "development": "./src/index.js",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./three": {
+      "development": "./src/renderers/three/index.js",
+      "import": "./dist/three.mjs",
+      "require": "./dist/three.cjs"
+    },
+    "./deckgl": {
+      "development": "./src/renderers/deckgl/index.js",
+      "import": "./dist/deckgl.mjs",
+      "require": "./dist/deckgl.cjs"
+    },
+    "./kml": {
+      "development": "./src/data/kml/index.js",
+      "import": "./dist/kml.mjs",
+      "require": "./dist/kml.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "postbuild": "publint",
+    "lint": "standard --fix",
+    "test": "vitest run --coverage"
+  },
+  "keywords": [
+    "kalisio",
+    "ekosystem",
+    "maplibre-engine"
+  ],
+  "author": {
+    "name": "Kalisio",
+    "email": "contact@kalisio.com",
+    "url": "https://github.com/kalisio"
+  },
+  "contributors": [],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kalisio/maplibre-ekosystem.git",
+    "directory": "packages/maplibre-engine"
+  },
+  "bugs": {
+    "url": "https://github.com/kalisio/maplibre-ekosystem/issues"
+  },
+  "homepage": "https://github.com/kalisio/maplibre-ekosystem/tree/main/packages/maplibre-engine",
+  "dependencies": {
+    "@kalisio/common-core": "catalog:",
+    "@kalisio/common-graphics": "catalog:",
+    "@mapbox/tiny-sdf": "^2.2.0",
+    "@maplibre/maplibre-gl-style-spec": "^26.4.4",
+    "@turf/bbox": "catalog:",
+    "@turf/convex": "catalog:",
+    "@turf/helpers": "catalog:"
+  },
+  "peerDependencies": {
+    "maplibre-gl": "catalog:",
+    "terra-draw": ">=1.0.0",
+    "@deck.gl/core": ">=9.3.0",
+    "@deck.gl/geo-layers": ">=9.3.0",
+    "@deck.gl/layers": ">=9.3.0",
+    "@deck.gl/maplibre": ">=9.3.0",
+    "@deck.gl/mesh-layers": ">=9.3.0",
+    "@loaders.gl/core": "^4.4.5",
+    "@loaders.gl/kml": "^4.4.5",
+    "@loaders.gl/las": "^4.4.5",
+    "three": "^0.185.1"
+  },
+  "peerDependenciesMeta": {
+    "@deck.gl/core": {
+      "optional": true
+    },
+    "@deck.gl/geo-layers": {
+      "optional": true
+    },
+    "@deck.gl/layers": {
+      "optional": true
+    },
+    "@deck.gl/maplibre": {
+      "optional": true
+    },
+    "@deck.gl/mesh-layers": {
+      "optional": true
+    },
+    "@loaders.gl/core": {
+      "optional": true
+    },
+    "@loaders.gl/kml": {
+      "optional": true
+    },
+    "@loaders.gl/las": {
+      "optional": true
+    },
+    "three": {
+      "optional": true
+    },
+    "terra-draw": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "maplibre-gl": "catalog:",
+    "terra-draw": ">=1.0.0",
+    "@deck.gl/core": ">=9.3.0",
+    "@deck.gl/geo-layers": ">=9.3.0",
+    "@deck.gl/layers": ">=9.3.0",
+    "@deck.gl/maplibre": ">=9.3.0",
+    "@deck.gl/mesh-layers": ">=9.3.0",
+    "@loaders.gl/core": "^4.4.5",
+    "@loaders.gl/kml": "^4.4.5",
+    "@loaders.gl/las": "^4.4.5",
+    "three": "^0.185.1",
+    "happy-dom": "catalog:",
+    "vite": "catalog:"
+  },
+  "standard": {
+    "globals": [
+      "self",
+      "WorkerGlobalScope",
+      "ServiceWorkerGlobalScope",
+      "DOMParser",
+      "describe",
+      "it",
+      "test",
+      "expect",
+      "beforeAll",
+      "afterAll",
+      "beforeEach",
+      "afterEach",
+      "vi",
+      "WebGL2RenderingContext",
+      "OffscreenCanvas",
+      "Image",
+      "HTMLElement"
+    ],
+    "ignore": [
+      "dist/**"
+    ]
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./three": {
+        "import": "./dist/three.mjs",
+        "require": "./dist/three.cjs"
+      },
+      "./deckgl": {
+        "import": "./dist/deckgl.mjs",
+        "require": "./dist/deckgl.cjs"
+      },
+      "./kml": {
+        "import": "./dist/kml.mjs",
+        "require": "./dist/kml.cjs"
+      }
+    }
+  }
+}
