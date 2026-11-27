@@ -6,7 +6,7 @@
  * doesn't bundle the JavaScript expression evaluator).
  */
 export {
-  validateStyleLayers, mergeStyleLayers, readStyleModel, entryKind, isExpression, warnStyle,
+  validateStyleLayers, mergeStyleLayers, readStyleModel, entryKind, isExpression, warnStyle, globalStateRefs,
   DEFAULT_STYLE, STYLE_LAYER_TYPES
 } from './model.js'
 export { toMapLibreLayer, combineFilters } from './maplibre.js'

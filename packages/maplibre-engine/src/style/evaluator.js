@@ -8,6 +8,13 @@
  *
  * Only imported by the renderer plugins (`../three`, `../deckgl`): a 2D
  * application never bundles it.
+ *
+ * **Global state** (`['global-state', name]`): the values are read in the
+ * `globalState` object given at compilation, the engine's (see
+ * `MapEngine.setGlobalState()`). It is read at each evaluation, not copied: a
+ * compiled value follows the changes of the state. A value reading only the
+ * global state is `constant` (it doesn't depend on the feature nor the zoom):
+ * the renderers evaluate it again when the state changes, as for a new style.
  */
 
 import { createPropertyExpression, featureFilter, latest } from '@maplibre/maplibre-gl-style-spec'
@@ -69,19 +76,20 @@ export function toEvaluationFeature (feature, geometryType = feature?.geometry?.
  * @param {string} path - model property, e.g. `'point.color'`
  * @param {*} value - constant or expression
  * @param {string} [context] - for the warnings
- * @param {{ spec?: Object }} [options] - `spec`: style-spec property describing the value,
- *   for a value that isn't a typed model property (e.g. `latest.layout_symbol['icon-image']`)
+ * @param {{ spec?: Object, globalState?: Object }} [options] - `spec`: style-spec property describing
+ *   the value, for a value that isn't a typed model property (e.g. `latest.layout_symbol['icon-image']`);
+ *   `globalState`: the values of `['global-state', name]`
  * @returns {{ evaluate: (feature?: Object, globals?: Object) => *, constant: boolean, zoomDependent: boolean }}
  *   `evaluate()` returns colors as `[r, g, b, a]` (0–1); `undefined` for an undefined value
  */
-export function compileStyleValue (path, value, context = 'style', { spec: propertySpec } = {}) {
+export function compileStyleValue (path, value, context = 'style', { spec: propertySpec, globalState } = {}) {
   if (value === undefined || value === null) return { evaluate: () => undefined, constant: true, zoomDependent: false }
   const spec = propertySpec ?? PROPERTY_SPECS[path]
   if (!spec) {
     // Not a typed model property (e.g. an icon name): only constants are meaningful here
     return { evaluate: () => value, constant: !isExpression(value), zoomDependent: false }
   }
-  const compiled = createPropertyExpression(value, `${context}:${path}`, spec)
+  const compiled = createPropertyExpression(value, `${context}:${path}`, spec, globalState)
   if (compiled.result === 'error') {
     warnStyle(`${context}: invalid value of "${path}" (${compiled.value.map(error => error.message).join(', ')}), the default is used.`)
     return compileStyleValue(path, spec.default, context, { spec })
@@ -103,15 +111,16 @@ export function compileStyleValue (path, value, context = 'style', { spec: prope
  * Compiles every value of a style model section.
  * @param {Object} model - style model
  * @param {string} [context]
+ * @param {{ globalState?: Object }} [options] - see `compileStyleValue()`
  * @returns {{ get: (path: string) => ReturnType<typeof compileStyleValue>, zoomDependent: boolean }}
  */
-export function compileStyleModel (model, context = 'style') {
+export function compileStyleModel (model, context = 'style', { globalState } = {}) {
   const compiled = new Map()
   const walk = (object, prefix) => {
     for (const [key, value] of Object.entries(object ?? {})) {
       const path = prefix ? `${prefix}.${key}` : key
       if (value !== null && typeof value === 'object' && !Array.isArray(value)) walk(value, path)
-      else compiled.set(path, compileStyleValue(path, value, context))
+      else compiled.set(path, compileStyleValue(path, value, context, { globalState }))
     }
   }
   for (const section of ['point', 'line', 'polygon', 'raster', 'field']) walk(model[section], section)
@@ -126,13 +135,14 @@ export function compileStyleModel (model, context = 'style') {
  * Compiles a MapLibre filter expression into a predicate.
  * @param {Array | null} expression
  * @param {string} [context]
+ * @param {{ globalState?: Object }} [options] - see `compileStyleValue()`
  * @returns {(feature: Object, globals?: Object) => boolean} takes an evaluation feature
  *   (see `toEvaluationFeature()`)
  */
-export function compileFilter (expression, context = 'filter') {
+export function compileFilter (expression, context = 'filter', { globalState } = {}) {
   if (!expression) return () => true
   try {
-    const { filter } = featureFilter(expression, context)
+    const { filter } = featureFilter(expression, context, globalState)
     return (feature, globals = { zoom: 0 }) => filter(globals, feature)
   } catch (error) {
     warnStyle(`${context}: invalid filter (${error.message}), nothing matches it.`)

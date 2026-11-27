@@ -60,11 +60,12 @@ export class ThreeJsStyle {
   /**
    * @param {Object} model - style model
    * @param {string} [context] - for the warnings, e.g. `layer "roads"`
+   * @param {{ globalState?: Object }} [options] - the values of `['global-state', name]`
    */
-  constructor (model, context = 'style') {
+  constructor (model, context = 'style', { globalState } = {}) {
     this._model = model
-    this._values = compileStyleModel(model, context)
-    this._filters = Object.fromEntries(['point', 'line', 'polygon'].map(kind => [kind, compileFilter(model[kind]?.filter ?? null, context)]))
+    this._values = compileStyleModel(model, context, { globalState })
+    this._filters = Object.fromEntries(['point', 'line', 'polygon'].map(kind => [kind, compileFilter(model[kind]?.filter ?? null, context, { globalState })]))
     warnUnsupported(model, context)
   }
 

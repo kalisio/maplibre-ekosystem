@@ -32,20 +32,23 @@ function warnSections (model, keep, context) {
 /**
  * @param {Object} model - style model
  * @param {string} [context]
+ * @param {{ globalState?: Object }} [options] - the values of `['global-state', name]`
  * @returns {{ color?: number[], size?: number, opacity?: number }} `color` as `[r, g, b, a]` (0–255)
  */
-export function pointCloudStyle (model, context = 'style') {
+export function pointCloudStyle (model, context = 'style', { globalState } = {}) {
   warnSections(model, 'point', context)
   const point = model.point ?? {}
   if (point.stroke?.width > 0 || isExpression(point.stroke?.width)) ignored(context, 'circle-stroke-width', 'points of a point cloud are dots')
   const constant = (property) => {
     const value = point[property]
     if (value === undefined) return undefined
-    if (isExpression(value)) {
-      ignored(context, `point.${property}`, 'the points of a point cloud have no properties, only constants are supported')
+    const compiled = compileStyleValue(`point.${property}`, value, context, { globalState })
+    // An expression of the global state only is a constant for every point
+    if (!compiled.constant) {
+      ignored(context, `point.${property}`, 'the points of a point cloud have no properties, only constants (or global state) are supported')
       return undefined
     }
-    return compileStyleValue(`point.${property}`, value, context).evaluate()
+    return compiled.evaluate()
   }
   const rgba = constant('color')
   return {
@@ -58,9 +61,10 @@ export function pointCloudStyle (model, context = 'style') {
 /**
  * @param {Object} model - style model
  * @param {string} [context]
+ * @param {{ globalState?: Object }} [options] - the values of `['global-state', name]`
  * @returns {{ colorRange: string[], domain?: [number, number], opacity?: number }}
  */
-export function meshStyle (model, context = 'style') {
+export function meshStyle (model, context = 'style', { globalState } = {}) {
   warnSections(model, 'field', context)
-  return resolveFieldStyle(model.field, { compile: compileStyleValue, context })
+  return resolveFieldStyle(model.field, { compile: compileStyleValue, context, globalState })
 }

@@ -55,6 +55,10 @@ class FakeMap {
   hasImage () { return true }
   getImage () { return null }
   setMissingStyleImageResolver (resolver) { this.resolveImage = resolver }
+  // The live object, updated in place (as MapLibre's)
+  _globalState = {}
+  getGlobalState () { return this._globalState }
+  setGlobalStateProperty (name, value) { this._globalState[name] = value ?? this.options.style?.state?.[name]?.default ?? null }
 }
 
 vi.mock('maplibre-gl', async (importOriginal) => ({
@@ -331,5 +335,46 @@ describe('MapEngine legend', () => {
     await map.resolveImage('other')
     expect(map.added.map(([id]) => id)).toEqual(['car', 'las la-car', 'mine'])
     expect(resolveImage.mock.calls.map(([id]) => id)).toEqual(['las la-car', 'mine', 'other'])
+  })
+})
+
+describe('MapEngine global state', () => {
+  const style = (state) => ({ version: 8, sources: {}, layers: [], state })
+
+  it('sets the initial values over the defaults of the style, and reads them back', async () => {
+    const engine = await createEngine({ style: style({ mode: { default: 'day' } }), globalState: { level: 2 } })
+    const map = FakeMap.instances.at(-1)
+    map._globalState.mode = 'day' // the defaults MapLibre reads in the style
+    expect(engine.getGlobalState()).toEqual({ mode: 'day', level: 2 })
+    expect(engine.getGlobalState('level')).toBe(2)
+    engine.getGlobalState().level = 99 // a copy
+    expect(engine.getGlobalState('level')).toBe(2)
+  })
+
+  it('sets variables, reports the layers reading them, and resets a variable to its default', async () => {
+    const engine = await createEngine({ style: style({ highlight: { default: 'none' } }) })
+    await engine.addLayer({
+      id: 'stations',
+      type: 'vector',
+      source: { data: { type: 'FeatureCollection', features: [] } },
+      style: [{ type: 'circle', paint: { 'circle-color': ['match', ['get', 'kind'], ['global-state', 'highlight'], 'red', 'grey'] } }]
+    })
+    await engine.addLayer({ id: 'other', type: 'vector', source: { data: { type: 'FeatureCollection', features: [] } } })
+    const events = []
+    engine.on('globalstate:changed', ({ data }) => events.push(data))
+    const legends = []
+    await new Promise(resolve => setTimeout(resolve, 100)) // the legend changes of the additions
+    engine.on('legend:changed', ({ data }) => legends.push(data))
+
+    await engine.setGlobalState('highlight', 'station')
+    await engine.setGlobalState({ highlight: 'station', unused: 1 })
+    await engine.setGlobalState('highlight', null)
+    expect(events).toEqual([
+      { values: { highlight: 'station' }, layerIds: ['stations'] },
+      { values: { unused: 1 }, layerIds: [] },
+      { values: { highlight: 'none' }, layerIds: ['stations'] }
+    ])
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(legends).toEqual([{ layerIds: ['stations'], scope: 'all' }])
   })
 })

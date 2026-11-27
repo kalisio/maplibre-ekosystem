@@ -76,6 +76,25 @@ describe('SelectManager', () => {
     expect(changes.at(-1).selectedIds).toEqual([])
   })
 
+  it('highlights a vector tile feature in its layer of the tiles', () => {
+    const map = createMap()
+    const states = []
+    map.setFeatureState = (target, state) => states.push(['set', target, state])
+    map.removeFeatureState = (target, key) => states.push(['remove', target, key])
+    let hits = [{ layerId: 'parcels', feature: pointFeature, source: 'parcels', sourceLayer: 'cadastre' }]
+    // eslint-disable-next-line no-new
+    new SelectManager(map, createEventBus(), { pick: () => hits })
+
+    click(map)
+    hits = []
+    click(map)
+
+    expect(states).toEqual([
+      ['set', { source: 'parcels', sourceLayer: 'cadastre', id: 7 }, { selected: true }],
+      ['remove', { source: 'parcels', sourceLayer: 'cadastre', id: 7 }, 'selected']
+    ])
+  })
+
   it('does not break the click handling when picking throws', () => {
     const map = createMap()
     const bus = createEventBus()

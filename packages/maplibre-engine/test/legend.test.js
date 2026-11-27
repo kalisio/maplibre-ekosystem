@@ -251,6 +251,21 @@ describe('layer legends', () => {
     expect((await manager.getLegend()).map(legend => legend.layerId)).toEqual(['a', 'b'])
   })
 
+  it('draws the symbols with the values of the global state', async () => {
+    const globalState = { alert: false }
+    const stateful = new LayerManager(Object.freeze({ map, getTime: () => null, getAppDefaultStyle: () => null, getGlobalState: () => globalState }))
+    await stateful.add({
+      id: 'v',
+      type: 'vector',
+      source: { data: collection(point({})) },
+      style: [{ type: 'circle', paint: { 'circle-color': ['case', ['global-state', 'alert'], '#ff0000', '#0000ff'] } }]
+    })
+    const color = async () => kshape((await stateful.getLayerLegend('v')).sections[0].content.v[0]).color
+    expect(await color()).toBe('#0000ff')
+    globalState.alert = true
+    expect(await color()).toBe('#ff0000')
+  })
+
   describe('screen scope', () => {
     const style = [
       { type: 'circle', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': ['match', ['get', 'kind'], 'a', 'red', 'b', 'blue', 'grey'] } },

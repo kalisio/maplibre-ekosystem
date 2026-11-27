@@ -166,6 +166,9 @@ export class MapEngine {
    *   names (`icon-image`) when the map doesn't have it, e.g. with `engine.addShape()`;
    *   may be async. Images named after icon classes (`'las la-car'`) are made anyway
    *   (see `addIcon()`)
+   * @param {Object<string, *>} [options.globalState] - initial values of global state
+   *   variables (`['global-state', name]` in the styles), set once the style is loaded,
+   *   over the defaults of its `state` (see `setGlobalState()`)
    * @param {ReturnType<typeof createEventBus>} [options.eventBus] - event bus of the
    *   application (`createEventBus()` of `@kalisio/common-core/runtime`) the engine
    *   emits on, instead of its own; `destroy()` then leaves it alive
@@ -220,7 +223,10 @@ export class MapEngine {
     this._layerManager = new LayerManager(Object.freeze({
       map: this._map,
       getTime: () => state.getTime(),
-      getAppDefaultStyle: () => state.getAppDefaultStyle()
+      getAppDefaultStyle: () => state.getAppDefaultStyle(),
+      // MapLibre's own object, updated in place: the styles evaluated in
+      // JavaScript read the same values as MapLibre
+      getGlobalState: () => this._map.getGlobalState?.()
     }), {
       plugins,
       beforeId: options.layersBeforeId,
@@ -246,6 +252,8 @@ export class MapEngine {
       Promise.all([loaded, preparingConnections])
         .then(() => {
           if (this._destroyed) return // never ready
+          // No layer yet: nothing else to update
+          for (const [name, value] of Object.entries(options.globalState ?? {})) this._map.setGlobalStateProperty(name, value)
           this._isReady = true
           resolve()
           this._eventBus.emit('engine:ready')
@@ -566,6 +574,62 @@ export class MapEngine {
 
     await this._layerManager.setTime(time, ids)
     this._eventBus.emit('time:applied', { time, layerIds: ids })
+  }
+
+  // ── Global state ───────────────────────────────────────────────────────────
+
+  /**
+   * Sets global state variables: the values the styles read with
+   * `['global-state', name]` (paint, layout, filters of the style layers, the
+   * expressions of the layer filters). A style written once is then driven by
+   * these variables (a threshold, a highlighted category, a display mode...)
+   * without being applied again.
+   *
+   * MapLibre redraws its layers itself; the renderers evaluating the style in
+   * JavaScript (Three.js, deck.gl, color ramps of the fields) are restyled, and
+   * the legends of the layers reading a changed variable are updated.
+   * The variables are shared by the whole map: prefix the names of a
+   * variable meant for one layer (e.g. `'stations:highlight'`).
+   *
+   * @param {string | Object<string, *>} name - the variable, or `{ name: value }` for several
+   * @param {*} [value] - its value (JSON-like); `null` (or `undefined`) resets it to the
+   *   default of the style's `state`
+   * @returns {Promise<void>} resolved once the layers are restyled
+   * @emits `'globalstate:changed'` `{ values, layerIds }` — the changed variables and their
+   *   new values, the layers reading them — if a value changed
+   * @example
+   * engine.setGlobalState('highlight', 'station')
+   * engine.setGlobalState({ minLevel: 2, unit: 'km' })
+   */
+  async setGlobalState (name, value) {
+    const values = typeof name === 'string' ? { [name]: value } : (name ?? {})
+    await this._ready
+    if (this._destroyed) return
+    const state = this._map.getGlobalState()
+    const changed = []
+    for (const [variable, newValue] of Object.entries(values)) {
+      const before = JSON.stringify(state[variable])
+      this._map.setGlobalStateProperty(variable, newValue ?? null)
+      if (JSON.stringify(state[variable]) !== before) changed.push(variable)
+    }
+    if (changed.length === 0) return
+    const layerIds = await this._layerManager.globalStateChanged(changed)
+    if (this._destroyed) return
+    this._eventBus.emit('globalstate:changed', {
+      values: Object.fromEntries(changed.map(variable => [variable, state[variable]])),
+      layerIds
+    })
+    for (const layerId of layerIds) this._legendChanged(layerId)
+  }
+
+  /**
+   * @param {string} [name]
+   * @returns {*} the value of a global state variable, or (without a name) every
+   *   variable `{ name: value }` (a copy) — the defaults of the style's `state` included
+   */
+  getGlobalState (name) {
+    const state = this._map.getGlobalState?.() ?? {}
+    return name === undefined ? { ...state } : state[name]
   }
 
   // ── Cross-filtering ────────────────────────────────────────────────────────

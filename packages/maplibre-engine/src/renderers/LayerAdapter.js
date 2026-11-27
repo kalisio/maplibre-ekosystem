@@ -114,6 +114,17 @@ export class LayerAdapter {
   setTime (time) {}
 
   /**
+   * Whether the rendering evaluates the style in JavaScript (Three.js,
+   * deck.gl, color ramps...): restyled when a global state variable it reads
+   * changes (see `Layer.globalStateChanged()`). The MapLibre layers are
+   * redrawn by MapLibre itself.
+   * @returns {boolean}
+   */
+  get evaluatesGlobalState () {
+    return true
+  }
+
+  /**
    * The layer's style changed. May be asynchronous (e.g. a color ramp to
    * load): the `Layer` waits for it and reports its failure.
    * @param {Object} style

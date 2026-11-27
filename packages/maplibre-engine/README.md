@@ -6,7 +6,7 @@ _Kalisio map engine based on MapLibre: layers, styles, legends, interactions_
 
 ## Documentation
 
-Refer to the [documentation](https://github.com/kalisio/maplibre-ekosystem)
+Refer to the [documentation](https://kalisio.github.io/maplibre-ekosystem/packages/maplibre-engine/)
 
 ## License
 

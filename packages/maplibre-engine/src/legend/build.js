@@ -80,7 +80,7 @@ export async function buildLayerLegend (layer, { scope = 'all', zoom, auto = fal
   const rendered = screen ? layer.getAdapter().queryRenderedFeatures() : null
   if (rendered && rendered.length === 0) return null
 
-  const context = { layer, zoom, screen, rendered, warnContext: `layer "${layer.id}"` }
+  const context = { layer, zoom, screen, rendered, globalState: layer.getGlobalState(), warnContext: `layer "${layer.id}"` }
   let sections
   if (definition.legend) sections = explicitSections(definition.legend, context)
   else if (adapter.getLegendSections) {
@@ -94,7 +94,7 @@ export async function buildLayerLegend (layer, { scope = 'all', zoom, auto = fal
 
 // ── Sections of the definition ───────────────────────────────────────────────
 
-function explicitSections (sections, { zoom, screen, rendered }) {
+function explicitSections (sections, { zoom, screen, rendered, globalState }) {
   const result = []
   for (const section of sections) {
     if (screen && !inRange(zoom, section.minZoom, section.maxZoom, true)) continue
@@ -105,7 +105,7 @@ function explicitSections (sections, { zoom, screen, rendered }) {
     const content = {}
     for (const [group, items] of Object.entries(section.content)) {
       const kept = items
-        .filter(item => !rendered || !item.filter || matchesSome(compiledFilter(item.filter, 'legend item'), rendered.map(r => r.feature), zoom))
+        .filter(item => !rendered || !item.filter || matchesSome(compiledFilter(item.filter, 'legend item', globalState), rendered.map(r => r.feature), zoom))
         .map(item => ({ ...item, svg: symbolSvg(item.symbol) }))
       if (kept.length > 0 || !screen) content[group] = kept
     }
@@ -171,10 +171,10 @@ function autoSections (context) {
  *   each geometry kind of the layer's data drawn by the unit (filter), `null` if
  *   the data isn't loaded GeoJSON or nothing is drawn
  */
-function dataSamples (layer, unit, { zoom }) {
+function dataSamples (layer, unit, { zoom, globalState }) {
   const data = layer.getData()
   if (data?.type !== 'FeatureCollection') return null
-  const drawn = unit.expression ? compileFilter(unit.expression, `filter "${unit.filterId}"`) : null
+  const drawn = unit.expression ? compileFilter(unit.expression, `filter "${unit.filterId}"`, { globalState }) : null
   const samples = {}
   for (const feature of data.features ?? []) {
     const kind = KIND_OF_GEOMETRY[feature?.geometry?.type]
@@ -245,14 +245,14 @@ function unitGroups (unit, samples, context) {
  * @returns {(kind: string, properties: Object) => Object} the shape options of
  *   the symbol drawn for a feature of a kind with the given properties
  */
-function valueEvaluator (model, { layer, zoom, warnContext }) {
+function valueEvaluator (model, { layer, zoom, globalState, warnContext }) {
   const compiled = new Map()
   const compile = (path) => {
     if (!compiled.has(path)) {
       const value = getPath(model, path)
       compiled.set(path, path === 'point.icon.name'
-        ? compileIconName(value, warnContext)
-        : compileStyleValue(path, value, warnContext))
+        ? compileIconName(value, warnContext, globalState)
+        : compileStyleValue(path, value, warnContext, { globalState }))
     }
     return compiled.get(path)
   }
@@ -272,9 +272,9 @@ function valueEvaluator (model, { layer, zoom, warnContext }) {
 }
 
 /** The icon name (`icon-image`): a constant or an expression, the name of an image of the map */
-function compileIconName (value, warnContext) {
+function compileIconName (value, warnContext, globalState) {
   if (!isExpression(value)) return { evaluate: () => (typeof value === 'string' ? value : undefined) }
-  const compiled = compileStyleValue('point.icon.name', value, warnContext, { spec: latest.layout_symbol['icon-image'] })
+  const compiled = compileStyleValue('point.icon.name', value, warnContext, { spec: latest.layout_symbol['icon-image'], globalState })
   return {
     evaluate (feature, globals) {
       const image = compiled.evaluate(feature, globals)
@@ -286,21 +286,29 @@ function compileIconName (value, warnContext) {
 
 // ── Screen ───────────────────────────────────────────────────────────────────
 
-/** Compiled filters, by expression (the classes of a style are the same from a legend to the next) */
-const compiledFilters = new Map()
-/** Number of compiled filters kept */
+/**
+ * Compiled filters, by global state (an engine's: they read its values) and by
+ * expression (the classes of a style are the same from a legend to the next)
+ */
+const compiledFiltersByState = new WeakMap()
+/** Filters compiled without a global state */
+const NO_GLOBAL_STATE = {}
+/** Number of compiled filters kept per global state */
 const COMPILED_FILTERS_KEPT = 512
 
 /**
  * `compileFilter()`, cached: a legend tests the same expressions each time
  * @param {Array} expression
  * @param {string} context
+ * @param {Object} [globalState] - the values of `['global-state', name]`
  */
-function compiledFilter (expression, context) {
+function compiledFilter (expression, context, globalState = NO_GLOBAL_STATE) {
+  let compiledFilters = compiledFiltersByState.get(globalState)
+  if (!compiledFilters) compiledFiltersByState.set(globalState, (compiledFilters = new Map()))
   const key = JSON.stringify(expression)
   let predicate = compiledFilters.get(key)
   if (!predicate) {
-    predicate = compileFilter(expression, context)
+    predicate = compileFilter(expression, context, { globalState })
     if (compiledFilters.size >= COMPILED_FILTERS_KEPT) compiledFilters.delete(compiledFilters.keys().next().value)
     compiledFilters.set(key, predicate)
   }
@@ -314,14 +322,14 @@ function compiledFilter (expression, context) {
  * not once per rendered feature (thousands).
  * @param {Object} item
  * @param {Object[]} [features] - rendered features of the item's geometry kind
- * @param {{ zoom: number }} context
+ * @param {{ zoom: number, globalState?: Object }} context
  * @param {Map<string, Object[]>} renderedValues - cache of `distinctValues()`, per unit
  */
-function isRendered (item, features, { zoom }, renderedValues) {
+function isRendered (item, features, { zoom, globalState }, renderedValues) {
   if (!features) return false
   if (item.test === true) return true
   const geometryType = GEOMETRY_OF_KIND[item.geometry]
-  const predicate = compiledFilter(item.test, 'legend')
+  const predicate = compiledFilter(item.test, 'legend', globalState)
   if (item.property === undefined) return matchesSome(predicate, features, zoom, geometryType)
   const key = `${item.geometry}|${item.property}`
   let values = renderedValues.get(key)

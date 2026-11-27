@@ -24,6 +24,7 @@ export function combineFilters (...filters) {
  * @param {Object} options
  * @param {string} options.id
  * @param {string} [options.source]
+ * @param {string} [options.sourceLayer] - layer of a vector tile source (`source-layer`)
  * @param {Array} [options.filter] - the engine's filter, combined with the style layer's
  * @param {boolean} [options.visible=true]
  * @param {number} [options.minzoom] - zoom range of the business layer (the style layer's own one wins)
@@ -31,11 +32,12 @@ export function combineFilters (...filters) {
  * @param {Object} [options.metadata] - merged over the style layer's
  * @returns {Object} the MapLibre layer specification
  */
-export function toMapLibreLayer (entry, { id, source, filter, visible = true, minzoom, maxzoom, metadata = {} }) {
+export function toMapLibreLayer (entry, { id, source, sourceLayer, filter, visible = true, minzoom, maxzoom, metadata = {} }) {
   return defined({
     id,
     type: entry.type,
     source,
+    'source-layer': sourceLayer,
     filter: combineFilters(entry.filter, filter),
     minzoom: entry.minzoom ?? minzoom,
     maxzoom: entry.maxzoom ?? maxzoom,

@@ -14,7 +14,9 @@
  *   visible: true,
  *   source: {                      // where the data comes from
  *     data, url, tiles, wms,       // one of them, depending on the type
- *     format,                      // 'geojson', 'kml', 'kazarr', '3d-tiles', 'las'... (inferred when possible)
+ *     format,                      // 'geojson', 'kml', 'kazarr', 'mvt', '3d-tiles', 'las'... (inferred when possible)
+ *     layer, promoteId,            // vector tiles: layer of the tiles drawn, property used as feature id
+ *     minzoom, maxzoom,            // zoom range of the tiles (tiled sources without TileJSON)
  *     connection,                  // name of the connection authenticating the requests
  *     options,                     // provider query options (e.g. Kazarr variable, level, bbox)
  *     tileSize, attribution
@@ -43,7 +45,8 @@ const COMMON_KEYS = new Set([
 ])
 
 const SOURCE_KEYS = new Set([
-  'data', 'url', 'tiles', 'wms', 'format', 'connection', 'options', 'tileSize', 'attribution', 'bounds'
+  'data', 'url', 'tiles', 'wms', 'format', 'connection', 'options', 'tileSize', 'attribution', 'bounds',
+  'layer', 'promoteId', 'minzoom', 'maxzoom'
 ])
 
 const TIME_KEYS = new Set(['strategy', 'field', 'step', 'urlTemplate'])
@@ -203,6 +206,13 @@ function normalizeSource (source, problems, inferFormat = inferSourceFormat) {
   }
   if (source.connection !== undefined && typeof source.connection !== 'string') problems.push('"source.connection" must be a connection name')
   if (source.options !== undefined && !isPlainObject(source.options)) problems.push('"source.options" must be an object')
+  if (source.layer !== undefined && typeof source.layer !== 'string') problems.push('"source.layer" must be a string')
+  if (source.promoteId !== undefined && typeof source.promoteId !== 'string' && !isPlainObject(source.promoteId)) {
+    problems.push('"source.promoteId" must be a property name (or an object { [layer]: property })')
+  }
+  for (const key of ['minzoom', 'maxzoom']) {
+    if (source[key] !== undefined && !Number.isFinite(source[key])) problems.push(`"source.${key}" must be a number`)
+  }
   const origins = ['data', 'url', 'tiles', 'wms'].filter(key => source[key] !== undefined)
   if (origins.length > 1) problems.push(`"source" must have only one of data, url, tiles, wms (got ${origins.join(', ')})`)
 

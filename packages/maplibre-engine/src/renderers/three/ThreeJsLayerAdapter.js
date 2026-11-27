@@ -201,15 +201,16 @@ export class ThreeJsLayerAdapter extends LayerAdapter {
   _build (data) {
     const layer = this._layer
     const globals = { zoom: this._map.getZoom?.() ?? 0 }
+    const options = { globalState: layer.getGlobalState?.() }
     const temporal = compileFilter(layer.getTemporalFilter(), `layer "${this._id}" time`)
     const filters = layer.getFilters()
     // Like the MapLibre renderer: one style per business filter, else the layer style
     const targets = filters.length > 0
       ? filters.filter(filter => filter.active).map(filter => ({
-        matches: compileFilter(filter.expression, `filter "${filter.id}" of layer "${this._id}"`),
-        style: new ThreeJsStyle(layer.getStyleModel(filter.id), `filter "${filter.id}" of layer "${this._id}"`)
+        matches: compileFilter(filter.expression, `filter "${filter.id}" of layer "${this._id}"`, options),
+        style: new ThreeJsStyle(layer.getStyleModel(filter.id), `filter "${filter.id}" of layer "${this._id}"`, options)
       }))
-      : [{ matches: () => true, style: new ThreeJsStyle(layer.getStyleModel(), `layer "${this._id}"`) }]
+      : [{ matches: () => true, style: new ThreeJsStyle(layer.getStyleModel(), `layer "${this._id}"`, options) }]
 
     const group = new THREE.Group()
     const features = data.type === 'FeatureCollection'

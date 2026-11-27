@@ -80,6 +80,21 @@ export function isExpression (value) {
   return Array.isArray(value) && typeof value[0] === 'string'
 }
 
+/**
+ * @param {*} value - a style value, a style layer, a filter, a list of them...
+ * @param {Set<string>} [refs] - completed with the names found
+ * @returns {Set<string>} the names of the global state variables it reads (`['global-state', name]`)
+ */
+export function globalStateRefs (value, refs = new Set()) {
+  if (Array.isArray(value)) {
+    if (value[0] === 'global-state' && typeof value[1] === 'string') refs.add(value[1])
+    else if (value[0] !== 'literal') for (const item of value) globalStateRefs(item, refs)
+  } else if (isPlainObject(value)) {
+    for (const item of Object.values(value)) globalStateRefs(item, refs)
+  }
+  return refs
+}
+
 const warned = new Set()
 
 /**

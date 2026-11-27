@@ -2199,6 +2199,33 @@ export const defaultLayers = [
     }
   },
   {
+    // Vector tiles (MVT) from a TileJSON (see examples/maplibre-engine-martin for a Martin server)
+    id: 'vector-tiles-countries',
+    name: 'Countries (vector tiles)',
+    type: 'vector-tiles',
+    visible: false,
+    source: {
+      url: 'https://demotiles.maplibre.org/tiles/tiles.json',
+      layer: 'countries',
+      promoteId: 'fid'
+    },
+    style: [
+      {
+        type: 'fill',
+        paint: {
+          'fill-color': ['match', ['get', 'CONTINENT'], 'Europe', '#3498db', 'Africa', '#e67e22', 'Asia', '#e74c3c', 'North America', '#2ecc71', 'South America', '#9b59b6', 'Oceania', '#1abc9c', '#95a5a6'],
+          'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.8, 0.4]
+        }
+      },
+      { type: 'line', paint: { 'line-color': '#2c3e50', 'line-width': 0.5 } }
+    ],
+    filters: [
+      { id: 'europe', name: 'Europe', expression: ['==', ['get', 'CONTINENT'], 'Europe'] },
+      { id: 'others', name: 'Other continents', expression: ['!=', ['get', 'CONTINENT'], 'Europe'] }
+    ],
+    interaction: { popup: { title: 'NAME' } }
+  },
+  {
     id: 'default-geojson',
     name: 'GeoJSON',
     type: 'vector',

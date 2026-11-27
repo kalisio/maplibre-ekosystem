@@ -100,6 +100,7 @@ export class LayerManager {
       map: engineContext.map,
       getTime: () => engineContext.getTime(),
       getAppDefaultStyle: () => engineContext.getAppDefaultStyle() ?? null,
+      getGlobalState: () => engineContext.getGlobalState?.(),
       getService: (name) => this._getService(name),
       getBeforeId: (layerId) => this._beforeIdFor(layerId),
       transformValues: this._transformValues
@@ -289,6 +290,20 @@ export class LayerManager {
     await Promise.all(layers.map(layer => layer.setTime(time)))
   }
 
+  // ── Global state ───────────────────────────────────────────────────────────
+
+  /**
+   * Global state variables changed (already set on the map): the layers
+   * reading them are restyled where they are rendered in JavaScript.
+   * @param {string[]} names
+   * @returns {Promise<string[]>} the ids of the layers reading them
+   */
+  async globalStateChanged (names) {
+    const layers = [...this._layerRegistry.values()]
+    const reads = await Promise.all(layers.map(layer => this._report(layer, layer.globalStateChanged(names)).catch(() => true)))
+    return layers.filter((_, index) => reads[index]).map(layer => layer.id)
+  }
+
   // ── Multi-dimensional ──────────────────────────────────────────────────────
 
   /**
@@ -396,11 +411,14 @@ export class LayerManager {
     for (const feature of rendered) {
       const layerId = owners.get(feature.layer.id)
       if (feature.id !== undefined) {
-        const key = `${layerId}${LAYER_ID_SEPARATOR}${feature.source}${LAYER_ID_SEPARATOR}${feature.id}`
+        const key = `${layerId}${LAYER_ID_SEPARATOR}${feature.source}${LAYER_ID_SEPARATOR}${feature.sourceLayer ?? ''}${LAYER_ID_SEPARATOR}${feature.id}`
         if (seen.has(key)) continue
         seen.add(key)
       }
-      hits.push({ layerId, feature: toGeoJSONFeature(feature), source: feature.source })
+      const hit = { layerId, feature: toGeoJSONFeature(feature), source: feature.source }
+      // Vector tiles: the feature state of a feature is set per layer of the tiles
+      if (feature.sourceLayer !== undefined) hit.sourceLayer = feature.sourceLayer
+      hits.push(hit)
     }
     return hits
   }

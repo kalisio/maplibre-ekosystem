@@ -271,6 +271,14 @@ export class MapLibreLayerAdapter extends LayerAdapter {
   }
 
   /**
+   * MapLibre evaluates the global state of the style layers itself.
+   * @returns {boolean}
+   */
+  get evaluatesGlobalState () {
+    return false
+  }
+
+  /**
    * The layer's style changed (`Layer.applyStyle()` / `resetStyle()`, of the
    * layer or one of its filters): redraws the style layers (see `_restyle()`).
    * The arguments are informative, the style is read from the layer.
@@ -310,14 +318,15 @@ export class MapLibreLayerAdapter extends LayerAdapter {
   }
 
   /**
-   * @param {string} type - `'raster'` | `'raster-dem'`
+   * @param {string} type - `'raster'` | `'raster-dem'` | `'vector'`
    * @param {Object} definition
    * @param {string[]} [tiles] - tile urls overriding `source.tiles`
    * @returns {Object} the MapLibre source specification
    */
   _buildTiledSource (type, definition, tiles = null) {
     const { source: dataSource } = definition
-    const source = { type, tileSize: dataSource.tileSize ?? 256 }
+    // Vector tile sources have no `tileSize` (rejected by the style-spec validation)
+    const source = type === 'vector' ? { type } : { type, tileSize: dataSource.tileSize ?? 256 }
     const temporalTiles = this.isTemporalUrl() && this._temporalTiles(this._layer.getTime())
     if (temporalTiles || tiles || dataSource.tiles) source.tiles = temporalTiles || tiles || dataSource.tiles
     else source.url = dataSource.url // TileJSON
@@ -325,7 +334,9 @@ export class MapLibreLayerAdapter extends LayerAdapter {
     // validation, which silently aborts `addSource()` (it fires the map's
     // 'error' event instead of throwing).
     if (dataSource.attribution !== undefined) source.attribution = dataSource.attribution
-    if (dataSource.bounds !== undefined) source.bounds = dataSource.bounds
+    for (const key of ['bounds', 'minzoom', 'maxzoom']) {
+      if (dataSource[key] !== undefined) source[key] = dataSource[key]
+    }
     return source
   }
 

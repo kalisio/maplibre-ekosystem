@@ -19,15 +19,12 @@
  *    elements (donut SVG) for cluster points. A secondary source `{id}-hull` renders
  *    the convex hull of the hovered cluster.
  *
- * The style layers are added as they are (MapLibre semantics), combined with
- * the filter of their business filter. Their metadata records the business
- * filter (`filterId`), the kind of geometry they draw (`styleKind`, see
- * `entryKind()`) and their own filter (`intrinsicFilter`), recomposed with the
- * temporal filter by `refreshFilters()`.
+ * The style layers and business filters are drawn by `FeatureLayerAdapter`
+ * (shared with the vector tiles, see `./VectorTileLayerAdapter.js`).
  */
 
 import { LAYER_ID_SEPARATOR } from '../LayerAdapter.js'
-import { MapLibreLayerAdapter } from './MapLibreLayerAdapter.js'
+import { FeatureLayerAdapter } from './FeatureLayerAdapter.js'
 
 import { Marker } from 'maplibre-gl'
 import bbox from '@turf/bbox'
@@ -35,13 +32,10 @@ import convex from '@turf/convex'
 import { featureCollection } from '@turf/helpers'
 
 import { resolveClusterColors, buildClusterMarkerElement } from './cluster.js'
-import { entryKind } from '../../style/model.js'
-import { combineFilters, toMapLibreLayer } from '../../style/maplibre.js'
 
 const EMPTY_FEATURE_COLLECTION = { type: 'FeatureCollection', features: [] }
-const HIDDEN_FILTER = ['has', '__hidden__']
 
-export class VectorLayerAdapter extends MapLibreLayerAdapter {
+export class VectorLayerAdapter extends FeatureLayerAdapter {
   // ── Cluster state ────────────────────────────────────────────────────────────
 
   /**
@@ -131,45 +125,16 @@ export class VectorLayerAdapter extends MapLibreLayerAdapter {
   }
 
   /**
-   * The MapLibre layers drawing the style: one per style layer, per business
-   * filter (the features of a filter drawn with the layer style merged with the
-   * filter's), or, for a clustered layer, one per style layer for the
-   * individual points.
+   * The MapLibre layers drawing the style (see `FeatureLayerAdapter`), or,
+   * for a clustered layer, one per style layer for the individual points.
    * @returns {Object[]}
    */
   _styleLayerSpecs () {
-    const id = this._id
     if (this._definition.cluster?.enabled) {
       // Unclustered points don't have point_count
-      return this._specsOf(this._layer.getStyleLayers(), (index) => `${id}${LAYER_ID_SEPARATOR}point:${index}`, ['!', ['has', 'point_count']])
+      return this._specsOf(this._layer.getStyleLayers(), (index) => `${this._id}${LAYER_ID_SEPARATOR}point:${index}`, ['!', ['has', 'point_count']])
     }
-    const filters = this._layer.getFilters()
-    if (filters.length === 0) {
-      return this._specsOf(this._layer.getStyleLayers(), (index) => `${id}${LAYER_ID_SEPARATOR}${index}`)
-    }
-    return filters.flatMap((filter, filterIndex) => this._specsOf(
-      this._layer.getStyleLayers(filter.id),
-      (index) => `${id}${LAYER_ID_SEPARATOR}${filterIndex}:${index}`,
-      filter.expression,
-      filter
-    ))
-  }
-
-  /**
-   * @param {Object[]} entries - style layers
-   * @param {(index: number) => string} idOf
-   * @param {Array} [condition] - filter of the features drawn
-   * @param {Object} [filter] - business filter
-   * @returns {Object[]}
-   */
-  _specsOf (entries, idOf, condition, filter) {
-    return entries.map((entry, index) => {
-      const intrinsicFilter = combineFilters(entry.filter, condition) ?? null
-      return toMapLibreLayer({ ...entry, filter: undefined }, this._specOptions(idOf(index), {
-        filter: filter?.active === false ? HIDDEN_FILTER : intrinsicFilter ?? undefined,
-        metadata: { intrinsicFilter, filterId: filter?.id, styleKind: entryKind(entry) }
-      }))
-    })
+    return super._styleLayerSpecs()
   }
 
   /**
@@ -184,36 +149,6 @@ export class VectorLayerAdapter extends MapLibreLayerAdapter {
     for (const { element } of this._clusterMarkers.values()) {
       const target = element.hoverElement || element
       target.style.display = visible ? '' : 'none'
-    }
-  }
-
-  /**
-   * Recomposes and reapplies the MapLibre filter of every sub-layer: its
-   * intrinsic filter (geometry type / business sub-filter expression), hidden
-   * if its business filter is inactive, combined with the temporal window for
-   * the `'filter'` temporal strategy (see `Layer.getTemporalFilter()`).
-   */
-  refreshFilters () {
-    const map = this._map
-    const temporalFilter = this._layer.getTemporalFilter()
-
-    for (const layerId of this._layerIds()) {
-      const mlLayer = map.getLayer(layerId)
-      if (!mlLayer) continue
-
-      // The metadata of the last specification (a restyle in place doesn't
-      // change the metadata MapLibre keeps)
-      const metadata = this._specs.get(layerId)?.metadata ?? mlLayer.metadata
-      const intrinsic = metadata?.intrinsicFilter
-      const filterId = metadata?.filterId
-
-      if (filterId && !this._layer.isFilterActive(filterId)) {
-        map.setFilter(layerId, HIDDEN_FILTER)
-      } else if (intrinsic && temporalFilter) {
-        map.setFilter(layerId, ['all', intrinsic, temporalFilter])
-      } else {
-        map.setFilter(layerId, intrinsic ?? temporalFilter ?? null)
-      }
     }
   }
 

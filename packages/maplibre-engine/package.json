@@ -110,19 +110,7 @@
     }
   },
   "devDependencies": {
-    "maplibre-gl": "catalog:",
-    "terra-draw": ">=1.0.0",
-    "@deck.gl/core": ">=9.3.0",
-    "@deck.gl/geo-layers": ">=9.3.0",
-    "@deck.gl/layers": ">=9.3.0",
-    "@deck.gl/maplibre": ">=9.3.0",
-    "@deck.gl/mesh-layers": ">=9.3.0",
-    "@loaders.gl/core": "^4.4.5",
-    "@loaders.gl/kml": "^4.4.5",
-    "@loaders.gl/las": "^4.4.5",
-    "three": "^0.185.1",
-    "happy-dom": "catalog:",
-    "vite": "catalog:"
+    "happy-dom": "catalog:"
   },
   "standard": {
     "globals": [

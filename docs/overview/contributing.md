@@ -10,7 +10,7 @@ outline: [2, 3]
 
 > [!IMPORTANT]
 > Before getting started, make sure you have the following prerequisites installed:
-> - [Node.js](https://nodejs.org/) >= 20
+> - [Node.js](https://nodejs.org/) >= 24
 > - [pnpm](https://pnpm.io/) >= 10
 
 ```bash

@@ -120,12 +120,13 @@ export function needsEvaluator (field = {}) {
  * @param {Function} [options.compile] - `compileStyleValue` of `./evaluator.js`, required
  *   when `needsEvaluator(field)`
  * @param {string} [options.context] - for the warnings
+ * @param {Object} [options.globalState] - the values of `['global-state', name]`
  * @returns {{ colorRange: string[], domain?: [number, number], opacity?: number }}
  */
-export function resolveFieldStyle (field = {}, { compile, context = 'style' } = {}) {
+export function resolveFieldStyle (field = {}, { compile, context = 'style', globalState } = {}) {
   const { opacity } = field
   if (field.color === undefined) return { colorRange: DEFAULT_COLOR_RANGE, domain: undefined, opacity }
-  const color = compile('field.color', field.color, context)
+  const color = compile('field.color', field.color, context, { globalState })
   if (color.constant && !isExpression(field.color)) {
     const hex = toHex(color.evaluate())
     return { colorRange: [hex, hex], domain: undefined, opacity }
@@ -148,9 +149,10 @@ export function resolveFieldStyle (field = {}, { compile, context = 'style' } = 
  * (it isn't bundled with the core of a 2D application otherwise).
  * @param {Object} [field]
  * @param {string} [context]
+ * @param {{ globalState?: Object }} [options] - the values of `['global-state', name]`
  * @returns {Promise<{ colorRange: string[], domain?: [number, number], opacity?: number }>}
  */
-export async function loadFieldStyle (field = {}, context = 'style') {
+export async function loadFieldStyle (field = {}, context = 'style', { globalState } = {}) {
   const compile = needsEvaluator(field) ? (await import('./evaluator.js')).compileStyleValue : undefined
-  return resolveFieldStyle(field, { compile, context })
+  return resolveFieldStyle(field, { compile, context, globalState })
 }

@@ -202,13 +202,14 @@ describe('layer definition', () => {
 describe('LayerRegistry', () => {
   it('only knows what MapLibre renders by default', () => {
     const registry = new LayerManager(createEngineContext(createMap())).getRegistry()
-    for (const name of ['vector', 'raster', 'hillshade', 'field']) {
+    for (const name of ['vector', 'raster', 'hillshade', 'field', 'vector-tiles']) {
       const type = registry.resolveLayerType({ id: 'x', type: name })
       expect(Object.keys(type.renderers)).toEqual(['maplibre'])
     }
     expect(registry.getLayerType('vector').data).toBe('dataset')
     expect(registry.getLayerType('field').data).toBe('stream')
     expect(registry.getLayerType('raster').data).toBe('external')
+    expect(registry.getLayerType('vector-tiles').data).toBe('external')
     expect(registry.hasProvider('kazarr')).toBe(true)
     expect(registry.hasProvider('geojson')).toBe(true)
   })
@@ -220,7 +221,7 @@ describe('LayerRegistry', () => {
     await expect(manager.add({ id: 't', type: 'vector', renderer: 'threejs', source: { data: vector } })).rejects.toThrow(/threeJsPlugin/)
     await expect(manager.add({ id: 'k', type: 'vector', source: { url: 'https://x.org/a.kml' } })).rejects.toThrow(/kmlPlugin/)
     await expect(manager.add({ id: 'u', type: 'vector', source: { url: 'https://x.org/a' } })).rejects.toThrow(/set "source.format"/)
-    await expect(manager.add({ id: 'w', type: 'weird' })).rejects.toThrow(/Unsupported layer type "weird".*Known types: vector, raster, hillshade, field/)
+    await expect(manager.add({ id: 'w', type: 'weird' })).rejects.toThrow(/Unsupported layer type "weird".*Known types: vector, raster, hillshade, vector-tiles, field/)
   })
 
   it('infers the format of a point cloud from its url', async () => {
@@ -656,6 +657,128 @@ describe('LayerManager.pickFeatures', () => {
     const { manager } = setup([])
     await manager.add({ id: 'p', type: 'q', interaction: { popup: true, clickable: false } })
     expect(manager.getLayer('p').isClickable()).toBe(false)
+  })
+})
+
+// ── Vector tiles ─────────────────────────────────────────────────────────────
+
+describe('vector tiles', () => {
+  let map, manager
+  beforeEach(() => {
+    map = createMap()
+    manager = new LayerManager(createEngineContext(map))
+  })
+
+  it('draws the layer of the tiles of a TileJSON with the style', async () => {
+    await manager.add({
+      id: 'parcels',
+      type: 'vector-tiles',
+      source: { url: 'https://martin.example.org/parcels', layer: 'parcels', attribution: '© IGN' },
+      style: [{ type: 'fill', paint: { 'fill-color': 'green' } }, { type: 'line' }]
+    })
+    expect(map.getSource('parcels')).toMatchObject({ type: 'vector', url: 'https://martin.example.org/parcels', attribution: '© IGN' })
+    expect(map.getSource('parcels').tileSize).toBeUndefined()
+    expect(map.getLayer('parcels~0')).toMatchObject({ type: 'fill', source: 'parcels', 'source-layer': 'parcels', paint: { 'fill-color': 'green' }, metadata: { styleKind: 'polygon' } })
+    expect(map.getLayer('parcels~1')).toMatchObject({ type: 'line', 'source-layer': 'parcels' })
+    expect(manager.getLayer('parcels').definition.source.format).toBe('mvt')
+  })
+
+  it('takes tile urls, their zoom range and the property used as feature id', async () => {
+    await manager.add({
+      id: 'roads',
+      type: 'vector-tiles',
+      source: { tiles: ['https://martin.example.org/roads/{z}/{x}/{y}'], layer: 'roads', promoteId: 'gid', minzoom: 4, maxzoom: 14 }
+    })
+    expect(map.getSource('roads')).toMatchObject({ type: 'vector', tiles: ['https://martin.example.org/roads/{z}/{x}/{y}'], promoteId: 'gid', minzoom: 4, maxzoom: 14 })
+    // The built-in style, on the layer of the tiles
+    expect(['roads~0', 'roads~1', 'roads~2', 'roads~3'].map(id => map.getLayer(id)['source-layer'])).toEqual(['roads', 'roads', 'roads', 'roads'])
+  })
+
+  it('draws the business filters and filters the current time window client-side', async () => {
+    const state = { time: new Date('2026-01-01T00:00:00Z') }
+    manager = new LayerManager(createEngineContext(map, state))
+    await manager.add({
+      id: 'v',
+      type: 'vector-tiles',
+      source: { url: 'https://martin.example.org/obs', layer: 'obs' },
+      style: [{ type: 'circle' }],
+      filters: [{ id: 'hot', expression: ['>', ['get', 't'], 30] }, { id: 'cold', expression: ['<', ['get', 't'], 0], active: false }],
+      time: { field: 'time', step: 3600000 }
+    })
+    const layer = manager.getLayer('v')
+    expect(layer.getTemporalStrategy()).toBe('filter')
+    const start = state.time.getTime()
+    const window = ['all', ['>=', ['get', 'time'], start], ['<', ['get', 'time'], start + 3600000]]
+    expect(map.getLayer('v~0:0')).toMatchObject({ 'source-layer': 'obs', filter: ['all', ['>', ['get', 't'], 30], window] })
+    expect(map.getLayer('v~1:0').filter).toEqual(['has', '__hidden__'])
+  })
+
+  it('rebuilds the tile urls on each time change from time.urlTemplate', async () => {
+    const state = { time: new Date('2026-01-01T00:00:00Z') }
+    manager = new LayerManager(createEngineContext(map, state))
+    await manager.add({
+      id: 'v',
+      type: 'vector-tiles',
+      source: { tiles: ['https://martin.example.org/obs/{z}/{x}/{y}'], layer: 'obs' },
+      time: { urlTemplate: 'https://martin.example.org/obs/{z}/{x}/{y}?time={time}' }
+    })
+    const layer = manager.getLayer('v')
+    expect(layer.getTemporalStrategy()).toBe('renderer')
+    const source = map.getSource('v')
+    expect(source.tiles).toEqual(['https://martin.example.org/obs/{z}/{x}/{y}?time=2026-01-01T00:00:00.000Z'])
+    source.setTiles = vi.fn()
+    await layer.setTime(new Date('2026-01-02T00:00:00Z'))
+    expect(source.setTiles).toHaveBeenCalledWith(['https://martin.example.org/obs/{z}/{x}/{y}?time=2026-01-02T00:00:00.000Z'])
+  })
+
+  it('rejects what tiles cannot do', async () => {
+    const add = (definition) => manager.add({ id: 't', type: 'vector-tiles', ...definition })
+    await expect(add({ source: { url: 'https://x.org/t' } })).rejects.toThrow(/needs "source.layer"/)
+    await expect(add({ source: { layer: 'l' } })).rejects.toThrow(/needs a source with one of: "source.tiles", "source.url"/)
+    await expect(add({ source: { url: 'https://x.org/t', layer: 'l', format: 'geojson' } })).rejects.toThrow(/"source.format" must be 'mvt'/)
+    await expect(add({ source: { url: 'https://x.org/t', layer: 'l' }, cluster: { enabled: true } })).rejects.toThrow(/unknown key "cluster"/)
+    await expect(add({ source: { url: 'https://x.org/t', layer: 'l' }, time: { strategy: 'reload' } })).rejects.toThrow(/must be 'filter' or 'renderer'/)
+    await expect(add({ source: { url: 'https://x.org/t', layer: 'l' }, time: { strategy: 'renderer' } })).rejects.toThrow(/need "time.urlTemplate"/)
+    await expect(add({ source: { url: 'https://x.org/t', layer: 'l', maxzoom: '14' } })).rejects.toThrow(/"source.maxzoom" must be a number/)
+    await expect(add({ source: { url: 'https://x.org/t', layer: 'l' }, style: [{ type: 'raster' }] })).rejects.toThrow(/can't draw this layer/)
+  })
+
+  it('reports the layer of the tiles of the picked features', async () => {
+    map.queryRenderedFeatures = vi.fn(() => [
+      { id: 1, source: 'p', sourceLayer: 'parcels', layer: { id: 'p~0' }, geometry: { type: 'Point', coordinates: [0, 0] }, properties: {} },
+      { id: 1, source: 'p', sourceLayer: 'parcels', layer: { id: 'p~1' }, geometry: { type: 'Point', coordinates: [0, 0] }, properties: {} }
+    ])
+    await manager.add({ id: 'p', type: 'vector-tiles', source: { url: 'https://x.org/p', layer: 'parcels' }, style: [{ type: 'fill' }, { type: 'line' }], interaction: { clickable: true } })
+    const hits = manager.pickFeatures({ x: 0, y: 0 })
+    expect(hits).toHaveLength(1) // drawn by two style layers, reported once
+    expect(hits[0]).toMatchObject({ layerId: 'p', source: 'p', sourceLayer: 'parcels', feature: { id: 1 } })
+  })
+
+  it('tells the engine its legend changed once the tiles of the view are loaded', async () => {
+    await manager.add({ id: 'p', type: 'vector-tiles', source: { url: 'https://x.org/p', layer: 'parcels' } })
+    map.fired.length = 0
+    map.fire('sourcedata', { sourceId: 'p', tile: {}, isSourceLoaded: false })
+    map.fire('sourcedata', { sourceId: 'other', tile: {}, isSourceLoaded: true })
+    expect(map.fired).not.toContain('internal:layer:legend:updated')
+    map.fire('sourcedata', { sourceId: 'p', tile: {}, isSourceLoaded: true })
+    expect(map.fired).toContain('internal:layer:legend:updated')
+
+    await manager.remove('p')
+    map.fired.length = 0
+    map.fire('sourcedata', { sourceId: 'p', tile: {}, isSourceLoaded: true })
+    expect(map.fired).not.toContain('internal:layer:legend:updated')
+  })
+
+  it('derives the legend from the style without loaded data', async () => {
+    await manager.add({
+      id: 'p',
+      type: 'vector-tiles',
+      name: 'Parcels',
+      source: { url: 'https://x.org/p', layer: 'parcels' },
+      style: [{ type: 'fill', paint: { 'fill-color': ['match', ['get', 'kind'], 'a', '#ff0000', '#0000ff'] } }]
+    })
+    const legend = await manager.getLayer('p').getLegend()
+    expect(legend.sections[0].content.kind.map(item => [item.value, item.fallback])).toEqual([['a', undefined], [undefined, true]])
   })
 })
 
@@ -1250,7 +1373,7 @@ describe('deck.gl style', async () => {
       .toEqual({ color: undefined, size: 5, opacity: 1 })
     expect(warn.mock.calls.map(c => c[0])).toEqual([
       '[Style] layer "pc": "line" is not drawn by the deckgl renderer (not used by a point cloud), ignored.',
-      '[Style] layer "pc": "point.color" is not drawn by the deckgl renderer (the points of a point cloud have no properties, only constants are supported), ignored.'
+      '[Style] layer "pc": "point.color" is not drawn by the deckgl renderer (the points of a point cloud have no properties, only constants (or global state) are supported), ignored.'
     ])
     warn.mockRestore()
   })
@@ -1271,5 +1394,74 @@ describe('deck.gl style', async () => {
     expect(adapter._pointCloudProps()).toEqual({ pointSize: 4, opacity: 1, getColor: [0, 255, 0, 255] })
     layer.definition.source.format = '3d-tiles'
     expect(adapter._pointCloudProps()).toMatchObject({ getPointColor: [0, 255, 0, 255] })
+  })
+})
+
+// ── Global state ─────────────────────────────────────────────────────────────
+
+describe('global state', async () => {
+  const { compileStyleValue, compileFilter } = await import('../src/style/evaluator.js')
+  const { globalStateRefs } = await import('../src/style/model.js')
+  const { pointCloudStyle, meshStyle } = await import('../src/renderers/deckgl/style.js')
+
+  it('evaluates the style values and filters with the state given at compilation, following its changes', () => {
+    const globalState = { alert: false, kind: 'a' }
+    const color = compileStyleValue('line.color', ['case', ['global-state', 'alert'], 'red', 'blue'], 'style', { globalState })
+    expect(color.constant).toBe(true) // the same for every feature: evaluated again on a change
+    expect(color.evaluate()).toEqual([0, 0, 1, 1])
+    globalState.alert = true
+    expect(color.evaluate()).toEqual([1, 0, 0, 1])
+
+    const filter = compileFilter(['==', ['get', 'kind'], ['global-state', 'kind']], 'filter', { globalState })
+    const feature = (kind) => ({ type: 1, properties: { kind } })
+    expect([filter(feature('a')), filter(feature('b'))]).toEqual([true, false])
+    globalState.kind = 'b'
+    expect([filter(feature('a')), filter(feature('b'))]).toEqual([false, true])
+  })
+
+  it('lists the variables a style reads', () => {
+    const style = [
+      { type: 'circle', filter: ['>=', ['get', 'level'], ['global-state', 'minLevel']], paint: { 'circle-color': ['case', ['global-state', 'alert'], 'red', 'blue'] } },
+      { type: 'line', paint: { 'line-color': ['literal', ['global-state', 'not-read']] } }
+    ]
+    expect([...globalStateRefs(style)]).toEqual(['minLevel', 'alert'])
+    expect(globalStateRefs('red').size).toBe(0)
+  })
+
+  it('styles point clouds and meshes with the state', () => {
+    const globalState = { size: 4, dark: true }
+    expect(pointCloudStyle(readStyleModel([{ type: 'circle', paint: { 'circle-radius': ['global-state', 'size'] } }]), 'pc', { globalState }))
+      .toMatchObject({ size: 4 })
+    const relief = [{ type: 'color-relief', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, ['case', ['global-state', 'dark'], '#000000', '#ffffff'], 1, '#ff0000'] } }]
+    expect(meshStyle(readStyleModel(relief), 'mesh', { globalState }).colorRange[0]).toBe('#000000')
+    globalState.dark = false
+    expect(meshStyle(readStyleModel(relief), 'mesh', { globalState }).colorRange[0]).toBe('#ffffff')
+  })
+
+  it('restyles the renderings evaluating the style when a variable they read changes', async () => {
+    const globalState = { mode: 'a' }
+    const context = Object.freeze({ ...createEngineContext(createMap()), getGlobalState: () => globalState })
+    const manager = new LayerManager(context, { plugins: [fakePlugin(createProvider())] })
+    const style = [{ type: 'circle', paint: { 'circle-color': ['match', ['global-state', 'mode'], 'a', 'red', 'blue'] } }]
+    await manager.add({ id: 'styled', type: 'fake', source: { url: 'fake://data', format: 'fake' }, style })
+    await manager.add({ id: 'filtered', type: 'fake', source: { url: 'fake://data', format: 'fake' }, filters: [{ id: 'f', expression: ['==', ['get', 'level'], ['global-state', 'level']] }] })
+    await manager.add({ id: 'other', type: 'fake', source: { url: 'fake://data', format: 'fake' } })
+    const restyles = (id) => manager.getLayer(id).getAdapter().count('applyStyle')
+    const before = ['styled', 'filtered', 'other'].map(restyles)
+
+    expect(manager.getLayer('styled').getGlobalState()).toBe(globalState)
+    expect(await manager.globalStateChanged(['mode'])).toEqual(['styled'])
+    expect(await manager.globalStateChanged(['level', 'unknown'])).toEqual(['filtered'])
+    expect(['styled', 'filtered', 'other'].map(restyles)).toEqual([before[0] + 1, before[1] + 1, before[2]])
+  })
+
+  it('leaves the MapLibre layers to MapLibre', async () => {
+    const manager = new LayerManager(createEngineContext(createMap()))
+    await manager.add({ id: 'v', type: 'vector', source: { data: { type: 'FeatureCollection', features: [] } }, style: [{ type: 'circle', paint: { 'circle-radius': ['global-state', 'size'] } }] })
+    const adapter = manager.getLayer('v').getAdapter()
+    const applyStyle = vi.spyOn(adapter, 'applyStyle')
+    expect(adapter.evaluatesGlobalState).toBe(false)
+    expect(await manager.globalStateChanged(['size'])).toEqual(['v']) // its legend may change
+    expect(applyStyle).not.toHaveBeenCalled()
   })
 })

@@ -188,7 +188,7 @@ export class DeckGlLayerAdapter extends LayerAdapter {
    */
   _createMeshLayer ({ vertices, indices, values }) {
     const definition = this._definition
-    const style = meshStyle(this._layer.getStyleModel(), `layer "${this._id}"`)
+    const style = meshStyle(this._layer.getStyleModel(), `layer "${this._id}"`, { globalState: this._layer.getGlobalState?.() })
     const placement = definition.placement ?? {}
     const positions = Float32Array.from(vertices.flat ? vertices.flat() : vertices)
 
@@ -267,7 +267,7 @@ export class DeckGlLayerAdapter extends LayerAdapter {
    * @returns {Object}
    */
   _pointCloudProps () {
-    const { color, size, opacity } = pointCloudStyle(this._layer.getStyleModel(), `layer "${this._id}"`)
+    const { color, size, opacity } = pointCloudStyle(this._layer.getStyleModel(), `layer "${this._id}"`, { globalState: this._layer.getGlobalState?.() })
     const props = { pointSize: size ?? 2, opacity: opacity ?? 1 }
     if (color) {
       if ((this._definition.source.format ?? '3d-tiles') === '3d-tiles') props.getPointColor = color

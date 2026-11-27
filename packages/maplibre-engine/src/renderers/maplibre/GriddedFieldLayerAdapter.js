@@ -87,7 +87,7 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
     const { _map: map, _id: id, _definition: definition } = this
     // `field` section of the style model: a color ramp, or an expression of
     // ['get', 'value'] sampled into one (see `../style/ramp.js`)
-    this._fieldStyleValues = await loadFieldStyle(this._layer.getStyleModel().field, `layer "${id}"`)
+    this._fieldStyleValues = await loadFieldStyle(this._layer.getStyleModel().field, `layer "${id}"`, { globalState: this._layer.getGlobalState?.() })
     this._variable = await this._describeVariable()
     this._bounds = await this._datasetBounds()
     this._applyFixedDomain()
@@ -128,12 +128,21 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
   }
 
   /**
+   * The color ramp is sampled in JavaScript from `color-relief-color`: resampled
+   * when a global state variable it reads changes.
+   * @returns {boolean}
+   */
+  get evaluatesGlobalState () {
+    return true
+  }
+
+  /**
    * The layer's style changed: new color ramp, domain and opacity, applied
    * without requesting the data again.
    * @returns {Promise<void>}
    */
   async applyStyle () {
-    const values = await loadFieldStyle(this._layer.getStyleModel().field, `layer "${this._id}"`)
+    const values = await loadFieldStyle(this._layer.getStyleModel().field, `layer "${this._id}"`, { globalState: this._layer.getGlobalState?.() })
     if (!this._map) return // destroyed meanwhile
     this._fieldStyleValues = values
     this._applyFixedDomain()
@@ -155,7 +164,7 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
    */
   async getLegendSections () {
     // Not shown yet: the color ramp of the style, the domain is unknown until then
-    const values = this._fieldStyleValues ?? await loadFieldStyle(this._layer.getStyleModel().field, `layer "${this._id}"`)
+    const values = this._fieldStyleValues ?? await loadFieldStyle(this._layer.getStyleModel().field, `layer "${this._id}"`, { globalState: this._layer.getGlobalState?.() })
     const { units, description, domain: declared } = this.isInitialized() ? this._variable : await this._describeVariable()
     const domain = this._domain.value ?? values.domain ?? declared ?? null
     const content = {

@@ -18,6 +18,7 @@
  * @property {string} layerId - business layer id
  * @property {Object} feature - GeoJSON feature
  * @property {string} [source] - MapLibre source id, when rendered by MapLibre
+ * @property {string} [sourceLayer] - layer of a vector tile source
  *
  * @typedef {Object} FeatureClickEvent
  * @property {string} layerId - business id of the layer of the top-most feature
@@ -43,7 +44,7 @@ export class SelectManager {
 
   /**
    * Currently highlighted features.
-   * @type {{ source: string, id: string | number }[]}
+   * @type {{ source: string, sourceLayer?: string, id: string | number }[]}
    */
   _selected = []
 
@@ -179,7 +180,7 @@ export class SelectManager {
     const top = hits[0]
     this._unhighlight()
     if (top.source && top.feature.id !== undefined) {
-      this._highlight(top.source, top.feature.id)
+      this._highlight(top.source, top.feature.id, top.sourceLayer)
       this._eventBus.emit('select:changed', { selectedIds: [String(top.feature.id)], layerIds: [top.layerId] })
     }
 
@@ -228,11 +229,13 @@ export class SelectManager {
   /**
    * @param {string} source
    * @param {string | number} id
+   * @param {string} [sourceLayer] - layer of a vector tile source (required by MapLibre for those)
    */
-  _highlight (source, id) {
+  _highlight (source, id, sourceLayer) {
+    const target = sourceLayer === undefined ? { source, id } : { source, sourceLayer, id }
     try {
-      this._map.setFeatureState({ source, id }, { selected: true })
-      this._selected.push({ source, id })
+      this._map.setFeatureState(target, { selected: true })
+      this._selected.push(target)
     } catch (error) {
       // e.g. a source that doesn't support feature-state: selection still reported
       console.warn(`[SelectManager] Cannot highlight feature "${id}" of source "${source}":`, error)
@@ -240,8 +243,8 @@ export class SelectManager {
   }
 
   _unhighlight () {
-    for (const { source, id } of this._selected) {
-      if (this._map.getSource(source)) this._map.removeFeatureState({ source, id }, 'selected')
+    for (const target of this._selected) {
+      if (this._map.getSource(target.source)) this._map.removeFeatureState(target, 'selected')
     }
     this._selected = []
   }

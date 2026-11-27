@@ -16,7 +16,7 @@
 import { INTERNAL_EVENTS } from './InternalEvents.js'
 import { buildLayerLegend } from '../legend/index.js'
 import { resolveValueTransform, transformGeoJSON } from '../data/transform.js'
-import { mergeStyleLayers, readStyleModel, validateStyleLayers } from '../style/model.js'
+import { mergeStyleLayers, readStyleModel, validateStyleLayers, globalStateRefs } from '../style/model.js'
 import { normalizeFilter, LayerDefinitionError } from './definition.js'
 
 /**
@@ -27,11 +27,16 @@ import { normalizeFilter, LayerDefinitionError } from './definition.js'
  * @property {() => Object} getAppDefaultStyle - application default style
  * @property {(name: string) => Object} getService - shared per-map service contributed by a plugin
  *   (e.g. `'threejs'`, `'deckgl'`), created on first access
+ * @property {() => Object} [getGlobalState] - the values of the map's global state
+ *   (`['global-state', name]`), the live object (not a copy)
  * @property {(layerId: string) => string | undefined} getBeforeId - MapLibre style layer the
  *   given layer's style layers must be inserted before, to respect the business layer order
  * @property {import('../data/transform.js').ValueTransformFactory} [transformValues] - the application's
  *   transformation of the data values (see `./transform.js`)
  */
+
+/** Global state of a layer outside an engine (no `getGlobalState` in its context) */
+const NO_GLOBAL_STATE = Object.freeze({})
 
 export class Layer {
   /** @type {Object} normalized definition, see `../definition.js` */
@@ -478,6 +483,45 @@ export class Layer {
     if (filterId) this._filterStyles.delete(filterId)
     else this._style = null
     return this._restyleAdapter(this.getStyle(filterId), filterId)
+  }
+
+  // ── Global state ───────────────────────────────────────────────────────────
+
+  /**
+   * @returns {Object} the values of the map's global state (`['global-state', name]`),
+   *   to compile the style expressions evaluated in JavaScript with (see `../style/evaluator.js`).
+   *   The live object: not to be modified.
+   */
+  getGlobalState () {
+    return this._context.getGlobalState?.() ?? NO_GLOBAL_STATE
+  }
+
+  /**
+   * @returns {Set<string>} the global state variables the layer reads: in its
+   *   style and its filters' (expressions and styles), and its legend
+   */
+  getGlobalStateRefs () {
+    const refs = globalStateRefs(this.getStyleLayers())
+    for (const filter of this.getFilters()) {
+      globalStateRefs(filter.expression, refs)
+      globalStateRefs(this.getStyleLayers(filter.id), refs)
+    }
+    globalStateRefs(this._definition.legend, refs)
+    return refs
+  }
+
+  /**
+   * Global state variables changed: MapLibre redraws its layers itself, the
+   * renderers evaluating the style in JavaScript (see
+   * `LayerAdapter.evaluatesGlobalState`) are restyled, as for a new style.
+   * @param {string[]} names - the variables that changed
+   * @returns {Promise<boolean>} whether the layer reads one of them (its legend may change)
+   */
+  async globalStateChanged (names) {
+    const refs = this.getGlobalStateRefs()
+    if (!names.some(name => refs.has(name))) return false
+    if (this._adapter.evaluatesGlobalState) await this._restyleAdapter(this.getStyle(), null)
+    return true
   }
 
   /**
