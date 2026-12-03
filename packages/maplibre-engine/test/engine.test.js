@@ -250,8 +250,8 @@ describe('MapEngine events', () => {
   })
 
   it('emits on the event bus of the application, and leaves it alive on destroy', async () => {
-    const { createEventBus } = await import('@kalisio/common-core/runtime')
-    const bus = createEventBus()
+    const { EventBus } = await import('@kalisio/common-core/runtime')
+    const bus = new EventBus()
     const added = []
     bus.on('layer:added', ({ data }) => added.push(data.layerId))
     const engine = await createEngine({ eventBus: bus })

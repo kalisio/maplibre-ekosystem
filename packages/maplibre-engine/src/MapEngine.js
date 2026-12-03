@@ -29,7 +29,7 @@
  *   `api` with `engine.getPlugin(name)`. `context` is
  *   `{ map, events: { on, once, off, emit }, layers: { pickFeatures, getDefinition }, getPlugin, whenReady }`.
  *
- * Events go through an event bus of `@kalisio/common-core` (`createEventBus()`):
+ * Events go through an event bus of `@kalisio/common-core` (`new EventBus()`):
  * listeners receive `{ type, timestamp, data }`, are called synchronously in
  * subscription order, and a failing listener is logged without interrupting
  * the others.
@@ -49,7 +49,7 @@
  */
 
 import { Map as MapLibreMap, NavigationControl, ScaleControl } from 'maplibre-gl'
-import { createEventBus } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/runtime'
 import { StateManager } from './state/StateManager.js'
 import { ConnectionRegistry } from './connections/ConnectionRegistry.js'
 import { LayerManager } from './layers/LayerManager.js'
@@ -92,7 +92,7 @@ export class MapEngine {
 
   // ── Internal Subsystems ────────────────────────────────────────────────────
 
-  /** @type {ReturnType<typeof createEventBus>} */
+  /** @type {EventBus} */
   _eventBus
 
   /** @type {boolean} whether the engine created its event bus (and destroys it) */
@@ -169,8 +169,8 @@ export class MapEngine {
    * @param {Object<string, *>} [options.globalState] - initial values of global state
    *   variables (`['global-state', name]` in the styles), set once the style is loaded,
    *   over the defaults of its `state` (see `setGlobalState()`)
-   * @param {ReturnType<typeof createEventBus>} [options.eventBus] - event bus of the
-   *   application (`createEventBus()` of `@kalisio/common-core/runtime`) the engine
+   * @param {EventBus} [options.eventBus] - application event bus
+   *   used by the engine instead of its own; destroy() leaves it alive
    *   emits on, instead of its own; `destroy()` then leaves it alive
    *
    * @example
@@ -214,8 +214,8 @@ export class MapEngine {
     }
 
     // ── Step 2: Instantiate Subsystems ───────────────────────────────────────
-    this._ownsEventBus = !options.eventBus
-    this._eventBus = options.eventBus ?? createEventBus()
+    this._ownsEventBus = options.eventBus == null
+    this._eventBus = options.eventBus ?? new EventBus()
     this._stateManager = new StateManager()
     // LayerManager never receives the StateManager instance itself, only a
     // frozen read-only view of the state it actually needs.

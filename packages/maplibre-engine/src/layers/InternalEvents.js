@@ -4,7 +4,7 @@
  * MapLibre event bus (`map.fire()` / `map.on()`) between engine subsystems.
  *
  * These are NOT part of the public API exposed to VueJS — that contract is
- * the event bus of `MapEngine` (`createEventBus()` of `@kalisio/common-core`). This bus
+ * the event bus of `MapEngine` (`new EventBus()` of `@kalisio/common-core`). This bus
  * is for many-to-many communication *inside* the engine, between actors
  * that already hold a reference to `map` (adapters, managers) and would
  * otherwise need a direct reference to each other just to react to one

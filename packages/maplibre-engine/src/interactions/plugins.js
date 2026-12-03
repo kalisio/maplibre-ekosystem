@@ -5,7 +5,7 @@
  *
  * - `map`: the MapLibre map
  * - `events`: the engine's public event bus (`on`, `once`, `off`, `emit`), created
- *   by `createEventBus()` of `@kalisio/common-core/runtime`: listeners receive
+ *   by `new EventBus()` of `@kalisio/common-core/runtime`: listeners receive
  *   `{ type, timestamp, data }`
  * - `layers`: `{ pickFeatures(point), getDefinition(id) }`, the business layers
  * - `getPlugin(name)`: the API of another plugin, if installed

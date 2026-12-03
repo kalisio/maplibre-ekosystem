@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest'
-import { createEventBus } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/runtime'
 import { SelectManager } from '../src/interactions/SelectManager.js'
 import { buildFeaturePopupContent, getFeaturePopupPosition } from '../src/interactions/featurePopup.js'
 import { selectionPlugin, popupsPlugin, drawPlugin, FEATURE_POPUP_ID } from '../src/interactions/plugins.js'
@@ -28,7 +28,7 @@ const pointFeature = { type: 'Feature', id: 7, geometry: { type: 'Point', coordi
 describe('SelectManager', () => {
   it('emits feature:click with the feature and the screen position', () => {
     const map = createMap()
-    const bus = createEventBus()
+    const bus = new EventBus()
     const onFeatureClick = vi.fn()
     const pick = vi.fn(() => [
       { layerId: 'cities', feature: pointFeature, source: 'cities' },
@@ -57,7 +57,7 @@ describe('SelectManager', () => {
 
   it('emits map:click and clears the selection when nothing is picked', () => {
     const map = createMap()
-    const bus = createEventBus()
+    const bus = new EventBus()
     let hits = [{ layerId: 'cities', feature: pointFeature, source: 'cities' }]
     const manager = new SelectManager(map, bus, { pick: () => hits })
     const mapClicks = []
@@ -83,7 +83,7 @@ describe('SelectManager', () => {
     map.removeFeatureState = (target, key) => states.push(['remove', target, key])
     let hits = [{ layerId: 'parcels', feature: pointFeature, source: 'parcels', sourceLayer: 'cadastre' }]
     // eslint-disable-next-line no-new
-    new SelectManager(map, createEventBus(), { pick: () => hits })
+    new SelectManager(map, new EventBus(), { pick: () => hits })
 
     click(map)
     hits = []
@@ -97,7 +97,7 @@ describe('SelectManager', () => {
 
   it('does not break the click handling when picking throws', () => {
     const map = createMap()
-    const bus = createEventBus()
+    const bus = new EventBus()
     const mapClick = vi.fn()
     bus.on('map:click', mapClick)
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -109,7 +109,7 @@ describe('SelectManager', () => {
 
   it('only emits map:click while disabled', () => {
     const map = createMap()
-    const bus = createEventBus()
+    const bus = new EventBus()
     const pick = vi.fn(() => [{ layerId: 'cities', feature: pointFeature, source: 'cities' }])
     const onFeatureClick = vi.fn()
     const featureClick = vi.fn()
@@ -132,7 +132,7 @@ describe('SelectManager', () => {
 
   it('removes its listeners on destroy', () => {
     const map = createMap()
-    const manager = new SelectManager(map, createEventBus())
+    const manager = new SelectManager(map, new EventBus())
     manager.destroy()
     expect(map.listenerCount('click')).toBe(0)
     expect(map.listenerCount('mousemove')).toBe(0)
@@ -178,7 +178,7 @@ describe('plugins', () => {
   /** Plugin context as built by MapEngine, with a fake 'popups' plugin */
   function createContext (definitions = {}, hits = []) {
     const map = createMap()
-    const bus = createEventBus()
+    const bus = new EventBus()
     const popups = { open: vi.fn(), close: vi.fn() }
     const context = {
       map,
