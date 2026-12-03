@@ -8,7 +8,6 @@
     "build:maplibre-engine": "pnpm --filter @kalisio/maplibre-engine build",
     "prebump": "changeset",
     "bump": "changeset version",
-    "clear": "pnpm -r exec rimraf node_modules dist coverage",
     "docs:prepare": "pnpm --filter './examples/*' build",
     "docs:dev": "pnpm --filter docs run dev",
     "docs:build": "pnpm --filter docs run build",
@@ -53,13 +52,8 @@
     "lcov-result-merger": "catalog:",
     "lint-staged": "catalog:",
     "publint": "catalog:",
-    "rimraf": "catalog:",
     "standard": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
-  },
-  "metaWorkspace": {
-    "version": "0.11.0",
-    "syncedAt": "2026-10-29T11:46:17.853Z"
   }
 }

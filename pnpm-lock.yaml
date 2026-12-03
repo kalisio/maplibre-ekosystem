@@ -10,14 +10,14 @@ catalogs:
       specifier: 2.30.0
       version: 2.30.0
     '@kalisio/common-core':
-      specifier: 1.0.1
-      version: 1.0.1
+      specifier: 1.2.0
+      version: 1.2.0
     '@kalisio/common-graphics':
-      specifier: 1.0.1
-      version: 1.0.1
+      specifier: 1.2.0
+      version: 1.2.0
     '@kalisio/vitepress-theme':
-      specifier: 2.1.0
-      version: 2.1.0
+      specifier: 2.2.1
+      version: 2.2.1
     '@turf/bbox':
       specifier: 7.3.5
       version: 7.3.5
@@ -57,9 +57,6 @@ catalogs:
     quasar:
       specifier: 2.18.7
       version: 2.18.7
-    rimraf:
-      specifier: 6.1.3
-      version: 6.1.3
     standard:
       specifier: 17.1.2
       version: 17.1.2
@@ -117,9 +114,6 @@ importers:
       publint:
         specifier: 'catalog:'
         version: 0.3.20
-      rimraf:
-        specifier: 'catalog:'
-        version: 6.1.3
       standard:
         specifier: 'catalog:'
         version: 17.1.2
@@ -134,7 +128,7 @@ importers:
     devDependencies:
       '@kalisio/vitepress-theme':
         specifier: 'catalog:'
-        version: 2.1.0(quasar@2.18.7)(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30)
+        version: 2.2.1(quasar@2.18.7)(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30)
       mermaid:
         specifier: 'catalog:'
         version: 10.8.0
@@ -223,10 +217,10 @@ importers:
         version: 9.4.0(@deck.gl/core@9.4.0(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))))(@loaders.gl/core@4.5.2)(@luma.gl/core@9.4.2)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/gltf@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.2)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.2))(texture-compressor@1.0.2)
       '@kalisio/common-core':
         specifier: 'catalog:'
-        version: 1.0.1(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1)
+        version: 1.2.0(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1)
       '@kalisio/common-graphics':
         specifier: 'catalog:'
-        version: 1.0.1(@kalisio/common-core@1.0.1(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1))(chroma-js@3.2.0)(lru-cache@11.5.2)
+        version: 1.2.0(@kalisio/common-core@1.2.0(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1))
       '@loaders.gl/core':
         specifier: ^4.4.5
         version: 4.5.2
@@ -883,12 +877,15 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kalisio/common-core@1.0.1':
-    resolution: {integrity: sha512-ZYPJKoLNUek1bHWK1J7+cucVPsSg8T/Fy+hO7CZh1KZKsn+9eyA/Ob1tNKes0MdcAEdXBEUL2NfNTI6aXYcrLg==}
-    engines: {node: '>=20'}
+  '@kalisio/common-core@1.2.0':
+    resolution: {integrity: sha512-16pmUccXpgg3D4875cLOrTH0w0U10rs94ZWqBP5vFrbUOaLDoGgAyEt+1gil8wREz1sGgFB9LW/jIs6znwj0Vw==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@xmldom/xmldom': 0.9.12
       ajv: 8.20.0
+      ajv-formats: 3.0.1
+      ajv-i18n: 4.2.0
+      ajv-keywords: 5.1.0
       fast-xml-parser: 5.11.1
       js-yaml: 5.4.3
       lodash-es: 4.18.1
@@ -901,6 +898,12 @@ packages:
       '@xmldom/xmldom':
         optional: true
       ajv:
+        optional: true
+      ajv-formats:
+        optional: true
+      ajv-i18n:
+        optional: true
+      ajv-keywords:
         optional: true
       fast-xml-parser:
         optional: true
@@ -919,25 +922,23 @@ packages:
       sift:
         optional: true
 
-  '@kalisio/common-graphics@1.0.1':
-    resolution: {integrity: sha512-uP1k303zphsV0lRQiFuANd9Emjopp1A/g2wjncPs3lH+864BjiuwdvTKRGf4MVuE74Nf27gN4DRXf2/P6Yawgg==}
-    engines: {node: '>=20'}
+  '@kalisio/common-graphics@1.2.0':
+    resolution: {integrity: sha512-T1lDfCstZW+EadsTwjHWU1ESlCoEtzALfbwLXPV5N8Eq9Pqg+GGgVfB4jtDU673uXAHcws6DLyXkNNmOLiwxow==}
+    engines: {node: '>=24'}
     peerDependencies:
-      '@kalisio/common-core': 1.0.1
-      chroma-js: 3.2.0
-      lru-cache: 11.5.2
+      '@kalisio/common-core': 1.2.0
       sharp: 0.34.5
     peerDependenciesMeta:
       sharp:
         optional: true
 
-  '@kalisio/vitepress-theme@2.1.0':
-    resolution: {integrity: sha512-J9H2qnp0JIwgSCZRW7ICAPwP4ZQeT5YUPybwtatDyv3PbvR7ENW+AXOYA8REPDjOz4IOwaHkT8aMBSpyEkV5yA==}
-    engines: {node: '>=20'}
+  '@kalisio/vitepress-theme@2.2.1':
+    resolution: {integrity: sha512-bNX27NHlN5NCVWOteqIshPWIcvqKb/jBhokV/5giA59aITFKQ0cZpbWa38viPc6jPHitd+U+uJykhNrAq/IqOQ==}
+    engines: {node: '>=22'}
     peerDependencies:
-      quasar: ~2.14.0
-      vitepress: ~1.6.0
-      vue: ~3.5.0
+      quasar: ^2.16.0
+      vitepress: ^1.6.0
+      vue: ^3.5.0
 
   '@loaders.gl/3d-tiles@4.5.2':
     resolution: {integrity: sha512-JBD9lfWDYsUakMiWkXkCHjNXFthEVBCHxkgSvDQ/WdYE973M1EJWQFyRIJ3DL6m/sxpxfyjYxmBzvcinTLgi7w==}
@@ -2139,10 +2140,6 @@ packages:
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
 
-  balanced-match@4.0.4:
-    resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
-    engines: {node: 18 || 20 || >=22}
-
   base64-js@1.5.1:
     resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
 
@@ -2155,10 +2152,6 @@ packages:
 
   brace-expansion@1.1.18:
     resolution: {integrity: sha512-Edep/X9fGqVNmzKBVsDYIOtD+z1tuezV70LBjdCst9Tqu76lsnvRiZ6oTic1n+/BIwX6QDGAO94PN4N2SADvtw==}
-
-  brace-expansion@5.0.9:
-    resolution: {integrity: sha512-ScQ4IuvIEF1TMlP7Zt+vjJ//9zlPb2SDcxWxM3bk8s6t6GGdJ7KO1dCcTidOPJKePW30LE/2cT7wCyPho9/Wxg==}
-    engines: {node: 20 || >=22}
 
   braces@3.0.3:
     resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
@@ -2926,10 +2919,6 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@13.0.6:
-    resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
-    engines: {node: 18 || 20 || >=22}
-
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
     deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
@@ -3271,8 +3260,8 @@ packages:
   kdbush@4.1.0:
     resolution: {integrity: sha512-e9vurzrXJQrFX6ckpHP3bvj5l+9CnYzkxDNnNQ1h2QTqdWsUAJgXiKdGNcOa1EY85dU8KbQ+z/FdQdB7P+9yfQ==}
 
-  keycloak-js@23.0.7:
-    resolution: {integrity: sha512-OmszsKzBhhm5yP4W1q/tMd+nNnKpOAdeVYcoGhphlv8Fj1bNk4wRTYzp7pn5BkvueLz7fhvKHz7uOc33524YrA==}
+  keycloak-js@23.0.4:
+    resolution: {integrity: sha512-Dq0X/8Gap9As3eAaeNRlQldxdBjMeKh2Q81QwykwihLAcG9hSZHuwFioldDmNbdzymguNMZpqfr3mK9hv+G8hA==}
 
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
@@ -3436,10 +3425,6 @@ packages:
     resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
     hasBin: true
 
-  lru-cache@11.5.2:
-    resolution: {integrity: sha512-4pfM1Ff0x50o0tQwb5ucw/RzNyD0/YJME6IVcStalZuMWxdt3sR3huStTtxz4PUmvZfRguvDejasvQ2kifR11g==}
-    engines: {node: 20 || >=22}
-
   lucide-vue-next@1.0.0:
     resolution: {integrity: sha512-V6SPvx1IHTj/UY+FrIYWV5faISsPSb8BnWSFDxAtezWKvWc9ZZ40PDrdu1/Qb5vg4lHWr1hs1BAMGVGm6V1Xdg==}
     deprecated: Package deprecated. Please use @lucide/vue instead.
@@ -3580,19 +3565,11 @@ packages:
     resolution: {integrity: sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA==}
     engines: {node: '>=18'}
 
-  minimatch@10.2.6:
-    resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
-    engines: {node: 18 || 20 || >=22}
-
   minimatch@3.1.5:
     resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
-
-  minipass@7.1.3:
-    resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
-    engines: {node: '>=16 || 14 >=14.17'}
 
   minisearch@7.2.0:
     resolution: {integrity: sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg==}
@@ -3730,9 +3707,6 @@ packages:
     resolution: {integrity: sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==}
     engines: {node: '>=6'}
 
-  package-json-from-dist@1.0.1:
-    resolution: {integrity: sha512-UEZIS3/by4OC8vL3P2dTXRETpebLI2NiI5vIrjaD/5UtrkFX/tNbwjTSRAGC/+7CAo2pIcBaRgWmcBBHcsaCIw==}
-
   package-manager-detector@0.2.11:
     resolution: {integrity: sha512-BEnLolu+yuz22S56CU1SUKq3XC3PkwD5wv4ikR4MfGvnRVcmzXR9DwSlW2fEamyTPyXHomBJRzgapeuBvRNzJQ==}
 
@@ -3772,10 +3746,6 @@ packages:
 
   path-parse@1.0.7:
     resolution: {integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==}
-
-  path-scurry@2.0.2:
-    resolution: {integrity: sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==}
-    engines: {node: 18 || 20 || >=22}
 
   path-type@4.0.0:
     resolution: {integrity: sha512-gDKb8aZMDeD/tZWs9P6+q0J9Mwkdl6xMV8TjnGP3qJVJ06bdMgkbBlLU8IdfOsIsFz2BW1rNVT3XuNEl8zPAvw==}
@@ -3964,11 +3934,6 @@ packages:
   rimraf@3.0.2:
     resolution: {integrity: sha512-JZkJMZkAGFFPP2YqXZXPbMlMBgsxzE8ILs4lMIX/2o0L9UBw9O/Y3o6wFw/i9YLapcUJWwqbi3kdxIPdC62TIA==}
     deprecated: Rimraf versions prior to v4 are no longer supported
-    hasBin: true
-
-  rimraf@6.1.3:
-    resolution: {integrity: sha512-LKg+Cr2ZF61fkcaK1UdkH2yEBBKnYjTyWzTJT6KNPcSPaiT7HSdhtMXQuN5wkTX0Xu72KQ1l8S42rlmexS2hSA==}
-    engines: {node: 20 || >=22}
     hasBin: true
 
   robust-predicates@2.0.4:
@@ -4428,8 +4393,8 @@ packages:
       yaml:
         optional: true
 
-  vitepress-openapi@0.2.4:
-    resolution: {integrity: sha512-wzZ4n++Ais5nUG9X7h5V0wF+uvfu17xEb2RpK8Mdp0blGHU56E7WbSzBY8yr3/K2k0164XxVn/r+zYZIvqBKYQ==}
+  vitepress-openapi@0.2.1:
+    resolution: {integrity: sha512-CKMKfBo2pqtXqo3AVypHVQE2+kl+sZ683Q0UDf7ejEBTQEccuLjL3LDJiegXYqf+HW1gxOp3p1Q5QnYITkgGag==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24.0.0}
     peerDependencies:
       vitepress: '>=1.0.0'
@@ -5273,26 +5238,25 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@kalisio/common-core@1.0.1(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1)':
+  '@kalisio/common-core@1.2.0(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1)':
     optionalDependencies:
       fast-xml-parser: 5.11.1
       lodash-es: 4.18.1
       moment: 2.30.1
 
-  '@kalisio/common-graphics@1.0.1(@kalisio/common-core@1.0.1(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1))(chroma-js@3.2.0)(lru-cache@11.5.2)':
+  '@kalisio/common-graphics@1.2.0(@kalisio/common-core@1.2.0(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1))':
     dependencies:
-      '@kalisio/common-core': 1.0.1(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1)
+      '@kalisio/common-core': 1.2.0(fast-xml-parser@5.11.1)(lodash-es@4.18.1)(moment@2.30.1)
       chroma-js: 3.2.0
-      lru-cache: 11.5.2
 
-  '@kalisio/vitepress-theme@2.1.0(quasar@2.18.7)(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30)':
+  '@kalisio/vitepress-theme@2.2.1(quasar@2.18.7)(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30)':
     dependencies:
-      keycloak-js: 23.0.7
+      keycloak-js: 23.0.4
       lodash-es: 4.18.1
       moment: 2.30.1
       quasar: 2.18.7
       vitepress: 1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3)
-      vitepress-openapi: 0.2.4(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30)
+      vitepress-openapi: 0.2.1(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30)
       vue: 3.5.30
     transitivePeerDependencies:
       - '@vue/composition-api'
@@ -6528,8 +6492,6 @@ snapshots:
 
   balanced-match@1.0.2: {}
 
-  balanced-match@4.0.4: {}
-
   base64-js@1.5.1: {}
 
   better-path-resolve@1.0.0:
@@ -6542,10 +6504,6 @@ snapshots:
     dependencies:
       balanced-match: 1.0.2
       concat-map: 0.0.1
-
-  brace-expansion@5.0.9:
-    dependencies:
-      balanced-match: 4.0.4
 
   braces@3.0.3:
     dependencies:
@@ -7513,12 +7471,6 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@13.0.6:
-    dependencies:
-      minimatch: 10.2.6
-      minipass: 7.1.3
-      path-scurry: 2.0.2
-
   glob@7.2.3:
     dependencies:
       fs.realpath: 1.0.0
@@ -7858,7 +7810,7 @@ snapshots:
 
   kdbush@4.1.0: {}
 
-  keycloak-js@23.0.7:
+  keycloak-js@23.0.4:
     dependencies:
       base64-js: 1.5.1
       js-sha256: 0.10.1
@@ -8021,8 +7973,6 @@ snapshots:
   loose-envify@1.4.0:
     dependencies:
       js-tokens: 4.0.0
-
-  lru-cache@11.5.2: {}
 
   lucide-vue-next@1.0.0(vue@3.5.30):
     dependencies:
@@ -8295,17 +8245,11 @@ snapshots:
 
   mimic-function@5.0.1: {}
 
-  minimatch@10.2.6:
-    dependencies:
-      brace-expansion: 5.0.9
-
   minimatch@3.1.5:
     dependencies:
       brace-expansion: 1.1.18
 
   minimist@1.2.8: {}
-
-  minipass@7.1.3: {}
 
   minisearch@7.2.0: {}
 
@@ -8487,8 +8431,6 @@ snapshots:
 
   p-try@2.2.0: {}
 
-  package-json-from-dist@1.0.1: {}
-
   package-manager-detector@0.2.11:
     dependencies:
       quansync: 0.2.11
@@ -8517,11 +8459,6 @@ snapshots:
   path-key@3.1.1: {}
 
   path-parse@1.0.7: {}
-
-  path-scurry@2.0.2:
-    dependencies:
-      lru-cache: 11.5.2
-      minipass: 7.1.3
 
   path-type@4.0.0: {}
 
@@ -8715,11 +8652,6 @@ snapshots:
   rimraf@3.0.2:
     dependencies:
       glob: 7.2.3
-
-  rimraf@6.1.3:
-    dependencies:
-      glob: 13.0.6
-      package-json-from-dist: 1.0.1
 
   robust-predicates@2.0.4: {}
 
@@ -9228,7 +9160,7 @@ snapshots:
       jiti: 2.7.0
       yaml: 2.9.0
 
-  vitepress-openapi@0.2.4(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30):
+  vitepress-openapi@0.2.1(vitepress@1.6.3(@algolia/client-search@5.56.0)(@types/node@25.9.8)(jwt-decode@4.0.0)(lightningcss@1.33.0)(postcss@8.5.18)(search-insights@2.17.3))(vue@3.5.30):
     dependencies:
       '@vueuse/core': 14.4.0(vue@3.5.30)
       class-variance-authority: 0.7.1
