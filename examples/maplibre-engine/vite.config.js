@@ -1,11 +1,7 @@
 import { defineConfig } from 'vite'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
-  root: resolve(__dirname),
+  root: import.meta.dirname,
   optimizeDeps: {
     // MapLibre GL JS v6 loads its worker from a file next to its own module
     // (`new URL('./maplibre-gl-worker.mjs', import.meta.url)`). Pre-bundled
