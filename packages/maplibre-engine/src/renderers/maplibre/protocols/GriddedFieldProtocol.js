@@ -229,9 +229,11 @@ async function _handleTileRequest (url, signal) {
   // already-cached tiles to re-fetch (see the file header's @todo).
   const time = config.getTime?.()
   if (time) options.time = time
+  const level = config.getLevel?.()
+  if (level !== undefined) options.level = level
 
-  // The response of the same tile and time, if the tile is only recolored
-  const cacheKey = `${z}/${x}/${y}@${time instanceof Date ? time.toISOString() : ''}`
+  // The response of the same tile, time and level, if the tile is only recolored
+  const cacheKey = `${z}/${x}/${y}@${time instanceof Date ? time.toISOString() : ''}@${level ?? ''}`
   let response = config.cache.get(cacheKey)
   if (response) {
     config.cache.delete(cacheKey)

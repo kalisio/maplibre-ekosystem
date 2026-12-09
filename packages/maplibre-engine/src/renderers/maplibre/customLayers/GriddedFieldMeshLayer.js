@@ -74,7 +74,7 @@ export class GriddedFieldMeshLayer {
   /**
    * @param {string} id MapLibre layer id (the business layer id)
    * @param {{ provider: import('../../../data/providers/KazarrProvider.js').KazarrProvider, variable?: string, colorRange?: string[],
-   *   domain: import('../../../data/fieldDomain.js').FieldDomain, opacity?: number, time?: Date }} config
+   *   domain: import('../../../data/fieldDomain.js').FieldDomain, opacity?: number, time?: Date, level?: * }} config
    */
   constructor (id, config) {
     this.id = id
@@ -85,6 +85,8 @@ export class GriddedFieldMeshLayer {
     this._opacity = config.opacity ?? 1
     /** Value marking the missing data, if the dataset declares one */
     this._missingValue = config.missingValue
+    /** Set by `setLevel()` — read by `_refreshViewport()` (`undefined`: the `source.options` default). */
+    this._level = config.level
     /** Set by `setTime()` — read by `_refreshViewport()`, never resolved internally. */
     this._time = config.time ?? null
 
@@ -258,6 +260,15 @@ export class GriddedFieldMeshLayer {
   }
 
   /**
+   * Sets the level used for subsequent fetches. Does not itself trigger
+   * a refetch — see `reloadData()`.
+   * @param {*} level - `undefined`: the `source.options` default
+   */
+  setLevel (level) {
+    this._level = level
+  }
+
+  /**
    * Re-fetches the current viewport — used both to catch up a layer that
    * was shown after missing a `moveend`, and as the underlying mechanism
    * for `reloadData()` below (a single fetch always covers the whole
@@ -269,13 +280,15 @@ export class GriddedFieldMeshLayer {
   }
 
   /**
-   * Updates the fetch time and re-fetches the current viewport for it —
-   * called by `UrlStrategy` on a global time change.
+   * Updates the fetch time and level and re-fetches the current viewport for
+   * them — called by `GriddedFieldLayerAdapter` on a time or level change.
    * @param {Date} time
+   * @param {*} [level] - `undefined`: the `source.options` default
    * @returns {Promise<void>}
    */
-  reloadData (time) {
+  reloadData (time, level) {
     this.setTime(time)
+    this.setLevel(level)
     return this._refreshViewport()
   }
 
@@ -306,6 +319,7 @@ export class GriddedFieldMeshLayer {
     // default — only include it when actually configured.
     if (this._variable) options.variable = this._variable
     if (this._time) options.time = this._time
+    if (this._level !== undefined) options.level = this._level
 
     try {
       const response = await this._provider.get(options, { signal })

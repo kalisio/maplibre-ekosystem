@@ -114,6 +114,14 @@ export class LayerAdapter {
   setTime (time) {}
 
   /**
+   * Vertical level update, for adapters that request their data themselves
+   * (e.g. gridded fields). Returns `false` if the adapter cannot change level.
+   * @param {*} level
+   * @returns {boolean | void | Promise<void>}
+   */
+  setLevel (level) { return false }
+
+  /**
    * Whether the rendering evaluates the style in JavaScript (Three.js,
    * deck.gl, color ramps...): restyled when a global state variable it reads
    * changes (see `Layer.globalStateChanged()`). The MapLibre layers are

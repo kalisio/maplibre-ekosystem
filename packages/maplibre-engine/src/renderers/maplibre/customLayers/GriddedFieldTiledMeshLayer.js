@@ -125,7 +125,7 @@ export class GriddedFieldTiledMeshLayer {
   /**
    * @param {string} id MapLibre layer id (the business layer id)
    * @param {{ provider: import('../../../data/providers/KazarrProvider.js').KazarrProvider, variable?: string, colorRange?: string[],
-   *   domain: import('../../../data/fieldDomain.js').FieldDomain, opacity?: number, minzoom?: number, maxzoom?: number, time?: Date }} config
+   *   domain: import('../../../data/fieldDomain.js').FieldDomain, opacity?: number, minzoom?: number, maxzoom?: number, time?: Date, level?: * }} config
    */
   constructor (id, config) {
     this.id = id
@@ -136,6 +136,8 @@ export class GriddedFieldTiledMeshLayer {
     this._opacity = config.opacity ?? 1
     /** Value marking the missing data, if the dataset declares one */
     this._missingValue = config.missingValue
+    /** Set by `setLevel()` — read by `_fetchTile()` (`undefined`: the `source.options` default). */
+    this._level = config.level
     this._minzoom = config.minzoom ?? 0
     this._maxzoom = config.maxzoom ?? 22
     /** Set by `setTime()` — read by `_fetchTile()`, never resolved internally. */
@@ -310,6 +312,15 @@ export class GriddedFieldTiledMeshLayer {
     this._time = time
   }
 
+  /**
+   * Sets the level used for subsequent tile fetches. Does not itself trigger
+   * a refetch — see `reloadData()`.
+   * @param {*} level - `undefined`: the `source.options` default
+   */
+  setLevel (level) {
+    this._level = level
+  }
+
   /** @param {string[]} colorRange - hex colors spread over the domain */
   setColorRange (colorRange) {
     this._colorRange = colorRange || DEFAULT_COLOR_RANGE
@@ -327,16 +338,18 @@ export class GriddedFieldTiledMeshLayer {
   }
 
   /**
-   * Updates the fetch time and forces a full reload of every currently-needed
-   * tile, discarding whatever is cached — its content is now stale, unlike
-   * `refresh()`'s viewport catch-up, which deliberately keeps already-loaded
-   * tiles since their content is still valid. Called by `UrlStrategy` on a
-   * global time change.
+   * Updates the fetch time and level and forces a full reload of every
+   * currently-needed tile, discarding whatever is cached — its content is now
+   * stale, unlike `refresh()`'s viewport catch-up, which deliberately keeps
+   * already-loaded tiles since their content is still valid. Called by
+   * `GriddedFieldLayerAdapter` on a time or level change.
    * @param {Date} time
+   * @param {*} [level] - `undefined`: the `source.options` default
    * @returns {Promise<void>}
    */
-  reloadData (time) {
+  reloadData (time, level) {
     this.setTime(time)
+    this.setLevel(level)
     for (const controller of this._pending.values()) controller.abort()
     this._pending.clear()
     if (this._gl) {
@@ -443,6 +456,7 @@ export class GriddedFieldTiledMeshLayer {
     // default — only include it when actually configured.
     if (this._variable) options.variable = this._variable
     if (this._time) options.time = this._time
+    if (this._level !== undefined) options.level = this._level
 
     try {
       const response = await this._provider.get(options, { signal: controller.signal })

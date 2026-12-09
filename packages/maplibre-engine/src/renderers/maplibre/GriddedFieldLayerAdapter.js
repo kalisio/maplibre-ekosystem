@@ -43,7 +43,7 @@ export const FIELD_RENDERINGS = ['mesh', 'tiled-mesh', 'raster']
 
 export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
   /**
-   * `{ reloadData(time), refresh?() }` — the object actually fetching the data
+   * `{ reloadData(time, level), refresh?() }` — the object actually fetching the data
    * (the custom GL layer, or a small wrapper around the raster source).
    */
   _renderer = null
@@ -74,6 +74,9 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
 
   /** @type {Date | null} time of the current raster tile URLs */
   _rasterTime = null
+
+  /** Level of the current raster tile URLs */
+  _rasterLevel = undefined
 
   _recolorTimer = null
 
@@ -124,7 +127,17 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
   async setTime (time) {
     // New data: its values replace the observed color scale
     this._domain.reset()
-    await this._renderer?.reloadData(time)
+    await this._renderer?.reloadData(time, this._currentLevel())
+  }
+
+  /**
+   * @param {*} level
+   * @returns {Promise<void>}
+   */
+  async setLevel (level) {
+    // New data: its values replace the observed color scale
+    this._domain.reset()
+    await this._renderer?.reloadData(this._currentTime(), level)
   }
 
   /**
@@ -219,6 +232,11 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
     return this._layer.getTime() ?? new Date()
   }
 
+  /** @returns {* | undefined} level to request, `undefined` for the `source.options` default */
+  _currentLevel () {
+    return this._layer.getLevel?.()
+  }
+
   /** @returns {{ variable?: string, colorRange: string[], domain: FieldDomain, opacity?: number, missingValue?: number }} */
   _fieldStyle (definition) {
     return {
@@ -280,7 +298,7 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
     clearTimeout(this._recolorTimer)
     this._rasterVersion++
     const source = this._map?.getSource(this._id)
-    if (source && 'setTiles' in source) source.setTiles([this._rasterTileUrl(this._rasterTime)])
+    if (source && 'setTiles' in source) source.setTiles([this._rasterTileUrl(this._rasterTime, this._rasterLevel)])
   }
 
   _legendUpdated () {
@@ -291,7 +309,8 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
     return {
       provider: this._layer.provider,
       ...this._fieldStyle(definition),
-      time: this._currentTime()
+      time: this._currentTime(),
+      level: this._currentLevel()
     }
   }
 
@@ -312,35 +331,42 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
       ...this._fieldStyle(definition),
       tileSize: definition.source.tileSize ?? 256,
       // Read fresh on every tile request
-      getTime: () => this._currentTime()
+      getTime: () => this._currentTime(),
+      getLevel: () => this._currentLevel()
     }
     this._protocolKey = registerGriddedFieldSource(this._rasterConfig)
+    this._rasterLevel = this._currentLevel()
 
     // The field style (colorRange, domain) is applied by the protocol: the
     // MapLibre raster layer only gets the opacity
     const opacity = this._fieldStyleValues.opacity ?? 1
-    this._addRasterLayer(map, id, definition, [this._rasterTileUrl()], { 'raster-opacity': opacity })
+    this._addRasterLayer(map, id, definition, [this._rasterTileUrl(this._rasterTime, this._rasterLevel)], { 'raster-opacity': opacity })
 
-    // MapLibre caches raster tiles by URL: folding the time into the URL
-    // makes it a new tile identity, forcing fresh requests.
+    // MapLibre caches raster tiles by URL: folding the time and level into
+    // the URL makes it a new tile identity, forcing fresh requests.
+    // Called on a time change (`setTime()`) and on a level change (`setLevel()`).
     this._renderer = {
-      reloadData: (time) => {
+      reloadData: (time, level) => {
         this._rasterTime = time
+        this._rasterLevel = level
         const source = map.getSource(id)
-        if (source && 'setTiles' in source) source.setTiles([this._rasterTileUrl(time)])
+        if (source && 'setTiles' in source) source.setTiles([this._rasterTileUrl(this._rasterTime, this._rasterLevel)])
       }
     }
   }
 
   /**
-   * @param {Date} [time] - only used to change the URL, the protocol handler
-   *   reads the time to request from the layer itself
+   * @param {Date} [time]
+   * @param {*} [level]
+   *   Both only change the URL: the protocol handler reads the time and level
+   *   to request from the layer itself (`getTime()`/`getLevel()` of the config).
    * @returns {string}
    */
-  _rasterTileUrl (time = null) {
+  _rasterTileUrl (time = null, level = undefined) {
     const base = `kazarr-field://${encodeURIComponent(this._protocolKey)}/{z}/{x}/{y}`
     const params = new URLSearchParams()
     if (time) params.set('time', time.toISOString())
+    if (level !== undefined) params.set('level', String(level))
     if (this._rasterVersion) params.set('v', String(this._rasterVersion))
     const query = params.toString()
     return query ? `${base}?${query}` : base

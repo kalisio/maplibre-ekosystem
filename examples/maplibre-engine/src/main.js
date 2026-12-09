@@ -38,8 +38,10 @@ const probe = {
   controller: null // AbortController of the pending probe request
 }
 const PROBE_POPUP_ID = 'probe'
-// Layer whose vertical level the slider sets (a Kazarr dataset loaded as features)
+// Layer the levels of the slider are read from; the slider sets the level of
+// every Kazarr layer (features and fields), see `setupVerticalSlider()`
 const LEVEL_LAYER_ID = 'kazarr-geojson'
+const LEVEL_LAYER_IDS = layersState.filter(layer => layer.id.startsWith('kazarr-')).map(layer => layer.id)
 
 // --- DOM ELEMENTS ---
 const dom = {
@@ -429,7 +431,10 @@ function setupVerticalSlider () {
     const levelValue = levels[levelIndex]
     const textElement = document.getElementById('slider-value')
     textElement.textContent = `${levelValue} ${levelMetadata?.attributes?.units || ''}`
-    engine.setLayerLevel(LEVEL_LAYER_ID, levelValue)
+    for (const layerId of LEVEL_LAYER_IDS) {
+      Promise.resolve(engine.setLayerLevel(layerId, levelValue))
+        .catch(error => console.error(`[Levels] "${layerId}":`, error.message))
+    }
   })
 }
 

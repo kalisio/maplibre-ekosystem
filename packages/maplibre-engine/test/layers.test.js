@@ -872,6 +872,22 @@ describe('KazarrProvider', () => {
     manager.remove('f')
   })
 
+  it('sets the level of a gridded field, which requests its data itself', async () => {
+    const map = createMap()
+    const manager = new LayerManager(createEngineContext(map))
+    await manager.add({ id: 'f', type: 'field', rendering: 'raster', source: { url: 'kazarr://h/ds', options: { variable: 't', level: 1000 } } })
+    const layer = manager.getLayer('f')
+    const source = map.getSource('f')
+    source.setTiles = vi.fn()
+    await manager.setLayerLevel('f', 850)
+    expect(layer.getLevel()).toBe(850)
+    // The tiles get a new identity, so that MapLibre requests them again at the new level
+    expect(source.setTiles).toHaveBeenCalledTimes(1)
+    expect(source.setTiles.mock.calls[0][0][0]).toMatch(/[?&]level=850/)
+    expect(layer.getAdapter()._rasterConfig.getLevel()).toBe(850)
+    manager.remove('f')
+  })
+
   it('gives each gridded field raster source a unique protocol key', async () => {
     const { registerGriddedFieldSource, unregisterGriddedFieldSource } = await import('../src/renderers/maplibre/protocols/GriddedFieldProtocol.js')
     const first = registerGriddedFieldSource({ tileSize: 256 })

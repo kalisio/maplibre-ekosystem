@@ -536,16 +536,31 @@ export class Layer {
   // ── Multi-dimensional data (providers such as Kazarr) ──────────────────────
 
   /**
-   * Reloads the data at another level of a multi-dimensional dataset.
+   * Reloads the data at another level of a multi-dimensional dataset: through
+   * `loadData()` when the layer loads the dataset itself, otherwise through
+   * the adapter, for renderings requesting their data themselves (gridded fields).
    * @param {*} level
    * @returns {Promise<void>}
    */
-  setLevel (level) {
-    if (!this._fetchesData()) {
+  async setLevel (level) {
+    if (this._fetchesData()) return this.loadData({ level })
+    if (!this._provider) {
       console.warn(`[Layer] Cannot set level: layer "${this.id}" does not load a dataset from a provider.`)
-      return Promise.resolve()
+      return
     }
-    return this.loadData({ level })
+    const previous = this._dataOptions.level
+    this._dataOptions = { ...this._dataOptions, level }
+    // Not initialized yet: the adapter reads the level when it first requests data
+    if (!this._adapter.isInitialized()) return
+    if (await this._adapter.setLevel(level) === false) {
+      this._dataOptions = { ...this._dataOptions, level: previous }
+      console.warn(`[Layer] Cannot set level: the rendering of layer "${this.id}" does not support it.`)
+    }
+  }
+
+  /** @returns {* | undefined} the level set by `setLevel()`, if any (otherwise the provider's default applies) */
+  getLevel () {
+    return this._dataOptions.level
   }
 
   /** @returns {Promise<string[]>} */
