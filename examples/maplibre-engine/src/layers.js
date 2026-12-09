@@ -1,3 +1,7 @@
+// The Kazarr server and its JWT come from the environment variables
+// VITE_KAZARR_URL and VITE_KAZARR_TOKEN, defined when the dev server starts (see README.md).
+const kazarrUrl = (import.meta.env.VITE_KAZARR_URL || 'http://localhost:5000').replace('https', 'kazarr').replace('http', 'kazarr')
+
 const dataLayers = {
   'default-geojson': {
     type: 'FeatureCollection',
@@ -2276,7 +2280,7 @@ export const defaultLayers = [
     type: 'vector',
     visible: false,
     source: {
-      url: `kazarr://localhost:5000/kazarr/datasets/${datasetPath}`,
+      url: `${kazarrUrl}/datasets/${datasetPath}`,
       options: {
         variable: 'temperature',
         level: 1000,
@@ -2315,7 +2319,7 @@ export const defaultLayers = [
     rendering: 'mesh',
     visible: false,
     source: {
-      url: `kazarr://localhost:5000/datasets/${datasetPath}`,
+      url: `${kazarrUrl}/datasets/${datasetPath}`,
       options: { variable: 'temperature', level: 1000 }
     },
     time: {},
@@ -2332,7 +2336,7 @@ export const defaultLayers = [
     rendering: 'tiled-mesh',
     visible: false,
     source: {
-      url: `kazarr://localhost:5000/datasets/${datasetPath}`,
+      url: `${kazarrUrl}/datasets/${datasetPath}`,
       options: { variable: 'temperature', level: 1000 }
     },
     time: {},
@@ -2349,7 +2353,7 @@ export const defaultLayers = [
     rendering: 'raster',
     visible: false,
     source: {
-      url: `kazarr://localhost:5000/datasets/${datasetPath}`,
+      url: `${kazarrUrl}/datasets/${datasetPath}`,
       options: { variable: 'temperature', level: 1000 }
     },
     time: {},

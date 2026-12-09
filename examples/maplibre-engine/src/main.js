@@ -11,6 +11,10 @@ import { defaultLayers } from './layers.js'
 import { styles, shapes } from './styles.js'
 import { setupLegend } from './legend.js'
 
+// The Kazarr server and its JWT come from the environment variables
+// VITE_KAZARR_URL and VITE_KAZARR_TOKEN, defined when the dev server starts (see README.md).
+const kazarrUrl = import.meta.env.VITE_KAZARR_URL || 'http://localhost:5000'
+const kazarrToken = import.meta.env.VITE_KAZARR_TOKEN
 // --- CONNECTIONS ---
 // Authenticated access to the Kazarr service. The layers whose source url
 // points to one of its origins (kazarr://localhost:5000/...) use it
@@ -18,8 +22,8 @@ import { setupLegend } from './legend.js'
 // The token comes from the VITE_KAZARR_TOKEN environment variable (e.g.
 // `VITE_KAZARR_TOKEN=xxx pnpm dev`): without it, no Authorization header is sent.
 const kazarrConnection = new HttpClient({
-  origins: ['http://localhost:5000'],
-  auth: auth.bearer(() => import.meta.env.VITE_KAZARR_TOKEN)
+  origins: [kazarrUrl],
+  auth: auth.bearer(() => kazarrToken)
 })
 
 // --- STATE ---

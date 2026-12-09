@@ -23,7 +23,7 @@ const martinLayers = martinOrigin ? createMartinLayers(martinUrl) : []
 // every request to its origin (TileJSON and tiles), and only there.
 const martin = new HttpClient({
   origins: martinOrigin ? [martinOrigin] : [],
-  auth: auth.apiKey({ key: () => import.meta.env.VITE_MARTIN_TOKEN, query: 'jwt' })
+  auth: auth.apiKey({ key: () => token, query: 'jwt' })
 })
 
 const dom = {
