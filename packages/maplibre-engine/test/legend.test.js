@@ -386,6 +386,17 @@ describe('field color scale', () => {
       expect(content).toMatchObject({ domain: [200, 330], domainSource: 'metadata', units: 'K', description: 'Air temperature' })
     })
 
+    it('colors a relative scale over the range of the values received, not the declared one', async () => {
+      metadata({ temperature: { units: 'K', valid_min: 200, valid_max: 330 } })
+      await manager.add(field({ style: [{ type: 'color-relief', metadata: { domain: 'relative' }, paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#000000', 1, '#ffffff'] } }] }))
+      expect((await manager.getLayerLegend('f')).sections[0].content).toMatchObject({ domain: null })
+      expect((await manager.getLayerLegend('f')).sections[0].content.domainSource).toBeUndefined()
+      manager.getLayer('f').getAdapter()._domain.observe(270, 290)
+      const { content } = (await manager.getLayerLegend('f')).sections[0]
+      expect(content).toMatchObject({ domain: [270, 290], domainSource: 'data' })
+      expect([content.colors[0], content.colors.at(-1)]).toEqual(['#000000', '#ffffff'])
+    })
+
     it('shares the range of the values received, and tells when it changes', async () => {
       metadata([{ name: 'temperature', attributes: { units: 'K' } }])
       await manager.add(field())

@@ -23,7 +23,8 @@
  * Every rendering colors the field over one domain shared by all its tiles
  * (`FieldDomain`): the domain of the style, else the range the dataset
  * declares for the variable, else the range of the values received for the
- * current time. The legend (`getLegendSections()`) shows that color scale.
+ * current time and level — always the latter for a `'relative'` style domain
+ * (see `../../style/ramp.js`). The legend (`getLegendSections()`) shows that color scale.
  */
 import { MapLibreLayerAdapter } from './MapLibreLayerAdapter.js'
 import { INTERNAL_EVENTS } from '../../layers/InternalEvents.js'
@@ -179,11 +180,12 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
     // Not shown yet: the color ramp of the style, the domain is unknown until then
     const values = this._fieldStyleValues ?? await loadFieldStyle(this._layer.getStyleModel().field, `layer "${this._id}"`, { globalState: this._layer.getGlobalState?.() })
     const { units, description, domain: declared } = this.isInitialized() ? this._variable : await this._describeVariable()
-    const domain = this._domain.value ?? values.domain ?? declared ?? null
+    // A relative scale only has a domain once data is received
+    const domain = this._domain.value ?? (values.relative ? null : values.domain ?? declared ?? null)
     const content = {
       colors: values.colorRange,
       domain,
-      domainSource: this._domain.source ?? (values.domain ? 'style' : declared ? 'metadata' : undefined),
+      domainSource: this._domain.source ?? (values.relative ? undefined : values.domain ? 'style' : declared ? 'metadata' : undefined),
       variable: this._definition.source.options.variable,
       description,
       units: units?.symbol,
@@ -273,10 +275,14 @@ export class GriddedFieldLayerAdapter extends MapLibreLayerAdapter {
     }
   }
 
-  /** The domain known in advance: the style's, else the dataset's */
+  /**
+   * The domain known in advance: the style's, else the dataset's — none for a
+   * relative scale, colored over the range of the data received
+   */
   _applyFixedDomain () {
     const style = this._fieldStyleValues?.domain
-    if (style) this._domain.setFixed(style, 'style')
+    if (this._fieldStyleValues?.relative) this._domain.setFixed(null)
+    else if (style) this._domain.setFixed(style, 'style')
     else this._domain.setFixed(this._variable.domain ?? null, 'metadata')
   }
 

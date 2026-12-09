@@ -31,6 +31,16 @@ await engine.addLayer({
 
 GRIB datasets rarely declare a range: write the stops in the style for a stable scale.
 
+To keep a color ramp but follow the data, give the style layer `metadata: { domain: 'relative' }` (the default is `'absolute'`). The stops are then positions in [0, 1]: 0 is the minimum of the values received, 1 their maximum (rule 3 above, the declared range is ignored). The range starts over on each time or level change.
+
+```js
+style: [{
+  type: 'color-relief',
+  metadata: { domain: 'relative' },
+  paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#2166ac', 0.5, '#f7f7f7', 1, '#b2182b'] }
+}]
+```
+
 `applyStyle()` recolors a displayed field without requesting its data again. Its legend is a `gradient` section (`colors`, `domain`, `domainSource`, `description`, `units`).
 
 ## Dataset metadata

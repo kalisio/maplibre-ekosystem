@@ -1352,6 +1352,31 @@ describe('field color ramps', async () => {
     expect(resolve([]).colorRange).toEqual(['#2166ac', '#f7f7f7', '#b2182b'])
   })
 
+  it('reads relative stops as positions in [0, 1] of the range of the data', () => {
+    const relative = (paint, domain = 'relative') => [{ type: 'color-relief', metadata: { domain }, paint }]
+    const { colorRange, domain, relative: isRelative } = resolve(relative({ 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#000000', 1, '#ffffff'] }))
+    expect([domain, isRelative]).toEqual([undefined, true])
+    expect([colorRange[0], colorRange[63]]).toEqual(['#000000', '#ffffff'])
+    // The ramp covers [0, 1] whatever the stops: the end colors before and after them
+    const inner = resolve(relative({ 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0.5, '#000000', 1, '#ffffff'] })).colorRange
+    expect([inner[0], inner[31], inner[63]]).toEqual(['#000000', '#000000', '#ffffff'])
+    // Without color, the default ramp over the range of the data
+    expect(resolve(relative({}))).toMatchObject({ colorRange: ['#2166ac', '#f7f7f7', '#b2182b'], domain: undefined, relative: true })
+    // 'absolute' is the default
+    expect(resolve(relative({ 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#000000', 10, '#ffffff'] }, 'absolute'))).toMatchObject({ domain: [0, 10] })
+    expect(resolve(relative({ 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#000000', 10, '#ffffff'] }, 'absolute')).relative).toBeUndefined()
+  })
+
+  it('warns about an unknown domain and relative stops out of [0, 1]', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const ramp = ['interpolate', ['linear'], ['elevation'], 255, '#000000', 313, '#ffffff']
+    expect(resolve([{ type: 'color-relief', metadata: { domain: 'auto' }, paint: { 'color-relief-color': ramp } }]).domain).toEqual([255, 313])
+    expect(warn).toHaveBeenLastCalledWith(expect.stringMatching(/unknown "metadata.domain" "auto"/))
+    resolve([{ type: 'color-relief', metadata: { domain: 'relative' }, paint: { 'color-relief-color': ramp } }])
+    expect(warn).toHaveBeenLastCalledWith(expect.stringMatching(/positions in \[0, 1\], got \[255, 313\]/))
+    warn.mockRestore()
+  })
+
   it('warns when an expression has no stops, and loads the evaluator only when needed', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(resolve(relief({ 'color-relief-color': ['case', ['>', ['elevation'], 1], 'red', 'blue'] })).colorRange).toEqual(['#2166ac', '#f7f7f7', '#b2182b'])

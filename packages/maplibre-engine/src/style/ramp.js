@@ -10,6 +10,11 @@
  *   (`interpolate`, `step`...), sampled over the range of its stops;
  * - none: the default diverging ramp.
  *
+ * `field.domain` (`metadata.domain` of the style layer) says how the stops are read:
+ * - `'absolute'` (default): field values, their range is the domain;
+ * - `'relative'`: positions in [0, 1], 0 being the minimum of the data and 1
+ *   its maximum. No domain is returned (`relative: true`).
+ *
  * Without a domain the renderers use the range of the values they display.
  */
 import { isExpression, warnStyle } from './model.js'
@@ -121,28 +126,42 @@ export function needsEvaluator (field = {}) {
  *   when `needsEvaluator(field)`
  * @param {string} [options.context] - for the warnings
  * @param {Object} [options.globalState] - the values of `['global-state', name]`
- * @returns {{ colorRange: string[], domain?: [number, number], opacity?: number }}
+ * @returns {{ colorRange: string[], domain?: [number, number], opacity?: number, relative?: true }}
+ *   `relative`: the domain is the range of the data (see the file header)
  */
 export function resolveFieldStyle (field = {}, { compile, context = 'style', globalState } = {}) {
   const { opacity } = field
-  if (field.color === undefined) return { colorRange: DEFAULT_COLOR_RANGE, domain: undefined, opacity }
+  if (field.domain !== undefined && !DOMAINS.includes(field.domain)) {
+    warnStyle(`${context}: unknown "metadata.domain" ${JSON.stringify(field.domain)} of the color-relief layer, use ${DOMAINS.map(domain => `'${domain}'`).join(' or ')}; 'absolute' is used.`)
+  }
+  const relative = field.domain === 'relative'
+  const result = (colorRange, domain) => relative ? { colorRange, domain: undefined, opacity, relative } : { colorRange, domain, opacity }
+  if (field.color === undefined) return result(DEFAULT_COLOR_RANGE)
   const color = compile('field.color', field.color, context, { globalState })
   if (color.constant && !isExpression(field.color)) {
     const hex = toHex(color.evaluate())
-    return { colorRange: [hex, hex], domain: undefined, opacity }
+    return result([hex, hex])
   }
   const domain = stopsDomain(field.color)
   if (!domain) {
     warnStyle(`${context}: "color-relief-color" needs top-level interpolate or step stops to be sampled, the default color ramp is used.`)
-    return { colorRange: DEFAULT_COLOR_RANGE, domain: undefined, opacity }
+    return result(DEFAULT_COLOR_RANGE)
   }
-  const [min, max] = domain
+  if (relative && (domain[0] < 0 || domain[1] > 1)) {
+    warnStyle(`${context}: with a 'relative' domain, the stops of "color-relief-color" are positions in [0, 1], got [${domain[0]}, ${domain[1]}].`)
+  }
+  // A relative ramp covers [0, 1] whatever its stops: before the first stop
+  // and after the last one, the colors of the end stops
+  const [min, max] = relative ? [0, 1] : domain
   const colorRange = Array.from({ length: SAMPLES }, (_, i) => {
     const value = min + (max - min) * i / (SAMPLES - 1)
     return toHex(color.evaluate(undefined, { zoom: 0, elevation: value }))
   })
-  return { colorRange, domain, opacity }
+  return result(colorRange, domain)
 }
+
+/** Values of `field.domain` (`metadata.domain` of a color-relief style layer) */
+const DOMAINS = ['absolute', 'relative']
 
 /**
  * `resolveFieldStyle()`, loading the expression evaluator only when needed

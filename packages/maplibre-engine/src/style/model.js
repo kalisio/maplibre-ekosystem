@@ -17,7 +17,9 @@
  * layer also outlines the polygons, a `circle` layer also marks the vertices of
  * lines... unless filtered by `['geometry-type']`). The `field` type uses the
  * `color-relief` layer type: `color-relief-color` is an expression of
- * `['elevation']`, the value of the field.
+ * `['elevation']`, the value of the field. Its `metadata.domain` sets how the
+ * stops are read: `'absolute'` (default, field values) or `'relative'`
+ * (positions in [0, 1] between the minimum and maximum of the data).
  *
  * The other renderers (Three.js, deck.gl) and the legend read a simplified,
  * renderer-neutral view of it, the **style model** (`readStyleModel()`):
@@ -28,7 +30,7 @@
  *   line:    { color, width, opacity, filter },
  *   polygon: { color, opacity, stroke: { color, width, opacity }, filter },
  *   raster:  { opacity },
- *   field:   { color, opacity },             // color: expression of ['elevation']
+ *   field:   { color, opacity, domain },     // color: expression of ['elevation'], domain: 'absolute' | 'relative'
  *   maplibre: { paint: { ... }, layout: { ... } }   // what the model doesn't describe (MapLibre-only)
  * }
  * ```
@@ -320,6 +322,10 @@ export function readStyleModel (style) {
           setOnce(model, `maplibre.${bucket}.${property}`, value)
         }
       }
+    }
+    // How the stops of the color ramp are read (see the file header)
+    if (drawsModel && entry.type === 'color-relief' && entry.metadata?.domain !== undefined) {
+      setOnce(model, 'field.domain', entry.metadata.domain)
     }
     if (drawsModel) {
       for (const [property, value] of Object.entries(MAPLIBRE_DEFAULTS[entry.type] ?? {})) {

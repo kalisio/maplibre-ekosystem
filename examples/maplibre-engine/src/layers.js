@@ -2323,10 +2323,12 @@ export const defaultLayers = [
       options: { variable: 'temperature', level: 1000 }
     },
     time: {},
-    // Color ramp of the field value (['elevation'])
+    // Color ramp of the field value (['elevation']), relative: the stops are
+    // positions in [0, 1] between the minimum and maximum of the data displayed
     style: [{
       type: 'color-relief',
-      paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 255, '#2166ac', 284, '#f7f7f7', 313, '#b2182b'] }
+      metadata: { domain: 'relative' },
+      paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#2166ac', 0.5, '#f7f7f7', 1, '#b2182b'] }
     }]
   },
   {
@@ -2340,10 +2342,12 @@ export const defaultLayers = [
       options: { variable: 'temperature', level: 1000 }
     },
     time: {},
-    // Color ramp of the field value (['elevation']), sampled for the GPU
+    // Color ramp of the field value (['elevation']), sampled for the GPU,
+    // relative to the range of the data displayed
     style: [{
       type: 'color-relief',
-      paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 255, '#ac217e', 284, '#f47dff', 313, '#5318b2'] }
+      metadata: { domain: 'relative' },
+      paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#ac217e', 0.5, '#f47dff', 1, '#5318b2'] }
     }]
   },
   {
@@ -2357,9 +2361,11 @@ export const defaultLayers = [
       options: { variable: 'temperature', level: 1000 }
     },
     time: {},
+    // Relative to the range of the data displayed
     style: [{
       type: 'color-relief',
-      paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 255, '#8fff0f', 284, '#ceecbc', 313, '#08440b'] }
+      metadata: { domain: 'relative' },
+      paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, '#8fff0f', 0.5, '#ceecbc', 1, '#08440b'] }
     }]
   },
   {
