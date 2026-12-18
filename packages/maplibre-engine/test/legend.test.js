@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 // The node build of common-graphics needs `sharp`: a ShapeFactory recording the shapes it renders
-vi.mock('@kalisio/common-graphics', () => ({
+vi.mock('@kalisio/common-graphics/shapes', () => ({
   ShapeFactory: class {
     has (shape) { return ['circle', 'rect', 'polyline', 'star', 'triangle'].includes(shape) }
     build (options) { return { toSVG: () => `<svg data-options='${JSON.stringify(options)}'></svg>` } }

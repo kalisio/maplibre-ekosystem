@@ -9,7 +9,7 @@
  * `../style/model.js`): a circle, an icon (over its circle, if any) for points, a
  * line, a filled rectangle with its outline for polygons.
  */
-import { ShapeFactory } from '@kalisio/common-graphics'
+import { ShapeFactory } from '@kalisio/common-graphics/shapes'
 import { imageCanvas, toShapeFactoryOptions } from '../style/images.js'
 
 /** Key of a KDK shape symbol */

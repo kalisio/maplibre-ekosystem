@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest'
-import { EventBus } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/primitives'
 import { SelectManager } from '../src/interactions/SelectManager.js'
 import { buildFeaturePopupContent, getFeaturePopupPosition } from '../src/interactions/featurePopup.js'
 import { selectionPlugin, popupsPlugin, drawPlugin, FEATURE_POPUP_ID } from '../src/interactions/plugins.js'

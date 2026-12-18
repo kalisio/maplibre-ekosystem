@@ -22,10 +22,10 @@
  *   request: { retries: 1, timeout: 30000 }
  * })
  */
-import { createRequester } from '@kalisio/common-core/runtime'
+import { Requester } from '@kalisio/common-core/primitives'
 
 /**
- * Options of the requests, those of `createRequester()` of `@kalisio/common-core`.
+ * Options passed to the `Requester` constructor.
  * @typedef {Object} RequestOptions
  * @property {number} [retries] - attempts after the first one (0: none)
  * @property {number | ((attempt: number) => number)} [retryDelay] - delay before an attempt, in ms
@@ -103,7 +103,7 @@ export class HttpClient {
   /** @type {RequestOptions} defaults given by the engine */
   _requestDefaults = DEFAULT_REQUEST_OPTIONS
 
-  /** @type {{ fetch: (url: string, init: RequestInit) => Promise<Response> } | null} */
+  /** @type {Requester | null} */
   _requester = null
 
   /** @type {Map<string, Set<Function>>} */
@@ -278,7 +278,7 @@ export class HttpClient {
    */
   _send (url, init) {
     if (this._fetch) return this._fetch(url, init)
-    this._requester ??= createRequester(this.getRequestOptions())
+    this._requester ??= new Requester(this.getRequestOptions())
     return this._requester.fetch(url, init)
   }
 

@@ -1,7 +1,7 @@
 import { vi, describe, it, expect } from 'vitest'
 
 // The node build of common-graphics needs `sharp`, irrelevant here (icons only)
-vi.mock('@kalisio/common-graphics', () => ({ ShapeFactory: class { has () { return false } } }))
+vi.mock('@kalisio/common-graphics/shapes', () => ({ ShapeFactory: class { has () { return false } } }))
 
 /** Stand-in for the MapLibre map (no WebGL in tests): events, style layers, sources */
 class FakeMap {
@@ -250,7 +250,7 @@ describe('MapEngine events', () => {
   })
 
   it('emits on the event bus of the application, and leaves it alive on destroy', async () => {
-    const { EventBus } = await import('@kalisio/common-core/runtime')
+    const { EventBus } = await import('@kalisio/common-core/primitives')
     const bus = new EventBus()
     const added = []
     bus.on('layer:added', ({ data }) => added.push(data.layerId))

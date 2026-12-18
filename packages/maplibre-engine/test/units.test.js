@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 // The node build of common-graphics needs `sharp`, irrelevant here
-vi.mock('@kalisio/common-graphics', () => ({ ShapeFactory: class { has () { return false } } }))
+vi.mock('@kalisio/common-graphics/shapes', () => ({ ShapeFactory: class { has () { return false } } }))
 
 const { normalizeUnit } = await import('../src/data/units.js')
 const { normalizeLayerDefinition } = await import('../src/layers/definition.js')

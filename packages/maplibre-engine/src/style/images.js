@@ -17,7 +17,7 @@
  * or the icon rather than a bitmap.
  */
 import TinySDF from '@mapbox/tiny-sdf'
-import { ShapeFactory } from '@kalisio/common-graphics'
+import { ShapeFactory } from '@kalisio/common-graphics/shapes'
 
 /** Size of an icon glyph, in CSS pixels */
 const DEFAULT_ICON_SIZE = 24

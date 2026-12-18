@@ -49,7 +49,7 @@
  */
 
 import { Map as MapLibreMap, NavigationControl, ScaleControl } from 'maplibre-gl'
-import { EventBus } from '@kalisio/common-core/runtime'
+import { EventBus } from '@kalisio/common-core/primitives'
 import { StateManager } from './state/StateManager.js'
 import { ConnectionRegistry } from './connections/ConnectionRegistry.js'
 import { LayerManager } from './layers/LayerManager.js'

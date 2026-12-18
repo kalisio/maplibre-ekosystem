@@ -78,7 +78,7 @@ Both register their MapLibre layer or control on their first content only: hooki
 
 ## Events
 
-- **Public bus** (`createEventBus()` of `@kalisio/common-core`), owned by `MapEngine`, given to plugins as `context.events`. Nothing internal is emitted on it.
+- **Public bus** (`new EventBus()` from `@kalisio/common-core/primitives`), owned by `MapEngine` unless supplied by the application, given to plugins as `context.events`. Nothing internal is emitted on it.
 - **MapLibre's bus** (`map.fire()`), for internal notifications, names in `INTERNAL_EVENTS` (currently only `LAYER_DATA_UPDATED`, unused).
 
 ## Known limitations

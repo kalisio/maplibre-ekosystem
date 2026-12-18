@@ -11,7 +11,7 @@
  * This module only manages center-label text updates on slice hover.
  */
 
-import { ShapeFactory } from '@kalisio/common-graphics'
+import { ShapeFactory } from '@kalisio/common-graphics/shapes'
 
 // ── Default Palette ───────────────────────────────────────────────────────────
 
